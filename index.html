@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10291f">
+<meta name="description" content="Lemon Queens: a calm logic puzzle. One lemon in every row, column and colour patch.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lemon Queens">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Lemon Queens</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2310291f%27/%3E%3Cpath d=%27M10.5 6.5l2.3 2.8 2.3-3.7 1.9 3.7 2.3-3.2.9 4.2h-10.5z%27 fill=%27%23ffd83d%27 stroke=%27%236b4e00%27 stroke-width=%27.8%27/%3E%3Cellipse cx=%2716%27 cy=%2720%27 rx=%278.5%27 ry=%277.5%27 fill=%27%23ffd83d%27 stroke=%27%236b4e00%27 stroke-width=%271.4%27/%3E%3C/svg%3E">
+<style>
+/* latin-ext */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/fredoka-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/nunito-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/nunito-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/nunito-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/nunito-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/nunito-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/nunito-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>
+/* Layout: one-screen phone app. Header strip, a square play area that fits the space left, controls under it. Single deliberate look: a night grove with lemon light. */
+:root {
+  --grove: #10291f;
+  --grove-2: #183a2c;
+  --grove-3: #23503d;
+  --lemon: #ffd83d;
+  --peel: #f2b100;
+  --pith: #fff8dc;
+  --muted: #a9c9b6;
+  --ink: #0b1d15;
+  --bad: #ff6f5e;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  height: 100%; margin: 0; background: var(--grove); color: var(--pith);
+  font-family: var(--body); font-size: 15px; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--lemon); outline-offset: 2px; }
+
+.app {
+  height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+}
+header { display: flex; align-items: center; gap: 10px; position: relative; z-index: 21; } /* above overlays, so the menu is always reachable */
+.brand { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: .2px; display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.brand svg { width: 28px; height: 30px; flex: none; }
+.brand span { color: var(--lemon); }
+.stats { margin-left: auto; display: flex; gap: 6px; }
+.stat { background: var(--grove-2); border-radius: 10px; padding: 3px 8px; text-align: center; min-width: 44px; }
+.stat b { display: block; font-family: var(--display); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.stat.time { min-width: 52px; }
+.stat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.iconbtn { background: var(--grove-2); border: 0; border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; flex: none; }
+.iconbtn svg { width: 20px; height: 20px; }
+
+[hidden] { display: none !important; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rules { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; text-align: center; text-wrap: balance; }
+.rules strong { color: var(--pith); }
+.topline { min-height: 58px; display: flex; align-items: center; justify-content: center; }
+/* The hint card takes the place of the bottom bar, right under the thumb that tapped Hint.
+   It grows upward into the free space under the board, so the board stays put. */
+.dock { position: relative; }
+.hintbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--grove-2); border-radius: 14px; padding: 10px 10px 10px 12px; box-shadow: inset 0 0 0 2px var(--peel); }
+.hintbar p { margin: 0; font-size: 13.5px; line-height: 1.35; }
+.hintbar p b { color: var(--lemon); }
+.hintbar .acts { display: flex; justify-content: flex-end; gap: 8px; }
+.hintbar .btn { background: var(--grove-3); }
+.hintbar .btn.primary { background: var(--lemon); }
+.cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
+.cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
+#hintBtn small { font-size: 12px; background: var(--grove-3); border-radius: 8px; padding: 1px 6px; margin-left: 4px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 2px; }
+#hintBtn small svg, .juice svg { width: 11px; height: 13px; }
+.juice { white-space: nowrap; }
+.fit { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+
+/* Puzzle board */
+.board { position: relative; display: grid; touch-action: none; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 3px var(--ink), 0 10px 30px rgba(0,0,0,.35); }
+.board > .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cell { border: 0; padding: 0; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; transition: filter .15s; }
+.cell:active { filter: brightness(.9); }
+.cell svg { width: 76%; height: 76%; pointer-events: none; }
+.cell .lemon-svg { animation: pop .22s ease-out; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+.cell .x { width: 34%; height: 34%; opacity: .55; }
+.cell .x.auto { opacity: .3; }
+/* Pattern mode: crosses sit on a light disc so they stay readable over stripes and dots. */
+.board.cb .cell .x { width: 46%; height: 46%; padding: 7%; box-sizing: border-box; border-radius: 50%; background: rgba(255,250,235,.85); opacity: .85; }
+.board.cb .cell .x.auto { opacity: .6; background: rgba(255,250,235,.7); }
+.cell.bad::after { content: ""; position: absolute; inset: 3px; border-radius: 8px; border: 3px solid var(--bad); background: rgba(255,111,94,.18); pointer-events: none; }
+.cell.flash { animation: flash .6s ease-out; }
+/* Colour-blind mode: every patch also gets its own pattern on top of its colour. */
+/* The pattern stops 3px short of each square's edge, so the thin grid lines stay visible.
+   Straight stripes sit at 25/50/75% of the square, never close to its border. */
+.board.cb .cell { padding: 3px; background-origin: content-box; }
+.board.cb path.thin { stroke: rgba(11,29,21,.4); }
+.board.cb .cell[data-p="1"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="5"] { background-image: repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="3"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="4"] { background-image: linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="2"] { background-image: radial-gradient(circle, rgba(11,29,21,.30) 0 2.6px, transparent 3px), linear-gradient(transparent, transparent); background-size: 10px 10px, auto; background-clip: content-box, border-box; }
+.board.cb .cell[data-p="6"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
+.board.cb .cell[data-p="7"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
+.board.cb .cell[data-p="8"] { background-image: radial-gradient(circle, transparent 0 3px, rgba(11,29,21,.30) 3.5px 5px, transparent 5.5px), linear-gradient(transparent, transparent); background-size: 16px 16px, auto; background-clip: content-box, border-box; }
+
+.board.solved .cell { animation: wave .7s ease-out both; }
+@keyframes pop { 0% { transform: scale(.2) rotate(-30deg); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes flash { 0%, 100% { filter: none; } 40% { filter: brightness(1.5) saturate(1.3); } }
+@keyframes wave { 0% { filter: none; } 40% { filter: brightness(1.35); } 100% { filter: none; } }
+
+.bar { display: flex; align-items: center; gap: 8px; }
+.progress { white-space: nowrap; font-family: var(--display); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; margin-right: auto; }
+.progress span { color: var(--lemon); }
+.btn { background: var(--grove-2); border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 800; font-size: 14px; }
+.btn.primary { background: var(--lemon); color: var(--ink); }
+.btn.icon { padding: 8px 10px; display: grid; place-items: center; }
+.btn.icon[aria-disabled="true"] { opacity: .35; }
+.toggle { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+@media (max-width: 360px) { .bar { gap: 4px; } .bar .btn { padding: 10px 7px; } .bar .btn.icon { padding: 8px 6px; } .progress { font-size: 14px; } .toggle { gap: 5px; } .toggle i { width: 26px; } .toggle[aria-pressed="true"] i::after { transform: translateX(8px); } }
+.toggle i { width: 30px; height: 18px; border-radius: 9px; background: var(--grove-3); position: relative; transition: background .15s; }
+.toggle i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.toggle[aria-pressed="true"] i { background: var(--peel); }
+.toggle[aria-pressed="true"] i::after { transform: translateX(12px); background: var(--ink); }
+
+/* Drop phase */
+.dropbar { display: flex; align-items: center; gap: 10px; }
+.goal { margin-right: auto; line-height: 1.3; }
+.goal b { font-family: var(--display); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.goal b span { color: var(--lemon); }
+.goal small { display: block; color: var(--muted); font-size: 12.5px; }
+.nextbox { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+#next { width: 56px; height: 40px; background: var(--grove-2); border-radius: 8px; }
+#well { border-radius: 10px; box-shadow: 0 0 0 3px var(--ink), 0 10px 30px rgba(0,0,0,.35); touch-action: none; display: block; }
+.pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.pad button { background: var(--grove-2); border: 0; border-radius: 14px; height: 58px; display: grid; place-items: center; touch-action: none; }
+.pad button:active, .pad button.held { background: var(--grove-3); }
+.pad button.drop { background: var(--lemon); color: var(--ink); }
+.pad svg { width: 26px; height: 26px; }
+
+/* Overlay */
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: rgba(6, 18, 13, .72); backdrop-filter: blur(3px);
+  padding: calc(env(safe-area-inset-top, 0px) + 64px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); }
+.card { margin: auto; flex: none; background: var(--grove-2); border-radius: 20px; padding: 22px 20px 18px; max-width: 380px; width: 100%; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: rise .25s ease-out; }
+.card h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--lemon); text-wrap: balance; }
+.card p { margin: 0; line-height: 1.45; color: var(--pith); }
+.card p.dim { color: var(--muted); font-size: 13.5px; }
+.card .btn { padding: 14px; font-size: 16px; }
+.fig { display: flex; justify-content: center; gap: 14px; align-items: flex-end; }
+.fig svg { display: block; border-radius: 10px; box-shadow: 0 0 0 2px var(--ink); }
+.fig figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+.fig figure { margin: 0; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td { padding: 5px 4px; text-align: right; white-space: nowrap; }
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+.stats-table th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stats-table td { border-top: 1px solid rgba(255,248,220,.1); color: var(--pith); }
+.spark { display: block; width: 100%; height: 56px; }
+.newbest { color: var(--lemon); font-weight: 700; }
+.card ul { margin: 0; padding-left: 20px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+.welcome { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.35; }
+.welcome svg { width: 56px; height: 60px; flex: none; animation: crown 1.6s ease-in-out infinite alternate; }
+.welcome b { color: var(--lemon); }
+.steps { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.card .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.card .btn:not(.primary) { background: var(--grove-3); box-shadow: inset 0 0 0 1px rgba(255,248,220,.1); }
+.card .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.card .btn .bi { width: 18px; height: 20px; flex: none; }
+.card .btn.offer { justify-content: flex-start; text-align: left; gap: 10px; }
+.card .btn.offer .bi { width: 26px; height: 28px; }
+.offer .ol { display: flex; flex-direction: column; line-height: 1.2; }
+.offer .ol small { font-weight: 600; font-size: 13px; color: var(--muted); }
+.offer .pr { margin-left: auto; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--lemon); white-space: nowrap; }
+.offer .pr small { display: block; text-align: right; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.legal p { font-size: 13.5px; } .legal h3 { font-size: 15px; margin: 14px 0 4px; }
+.card .foot { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.card .foot b { color: var(--pith); }
+.linkbtn { background: none; border: 0; padding: 2px 0; color: var(--lemon); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.card .btn.hot { box-shadow: inset 0 0 0 2px var(--lemon); color: var(--lemon); position: relative; background: var(--grove-3); }
+.card .btn.hot::after { content: 'jug empty'; position: absolute; top: -8px; right: 12px; background: var(--lemon); color: var(--ink); font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 8px; }
+@keyframes rise { from { transform: translateY(14px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (max-height: 700px) { .fig svg { width: 104px; height: auto; } .card { gap: 9px; padding: 18px 18px 14px; } .card ul { line-height: 1.35; } }
+/* Simulated rewarded ad */
+.ad { position: fixed; inset: 0; z-index: 40; background: radial-gradient(120% 80% at 50% 30%, #2a5a43 0%, var(--grove) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(20px, env(safe-area-inset-left, 0px)); }
+.ad .tag { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: max(16px, env(safe-area-inset-left, 0px)); font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--ink); background: var(--muted); border-radius: 6px; padding: 2px 7px; }
+.ad .ring { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px)); width: 40px; height: 40px; }
+.ad .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 16px; }
+.ad .hero { width: 150px; height: 150px; animation: crown 1.6s ease-in-out infinite alternate; }
+.ad h2 { margin: 0; font-family: var(--display); font-size: 30px; line-height: 1.1; color: var(--lemon); text-wrap: balance; max-width: 320px; }
+.ad p { margin: 0; color: var(--pith); font-size: 16px; line-height: 1.4; max-width: 300px; }
+.ad .price { font-family: var(--display); font-size: 20px; background: var(--grove-2); border-radius: 12px; padding: 8px 16px; }
+.ad .btn { min-width: 220px; padding: 14px; font-size: 16px; }
+.ad .btn:disabled { opacity: .45; }
+.ad small { color: var(--muted); font-size: 12px; }
+@keyframes crown { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(8deg) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 340px) { .brand { font-size: 0; gap: 0; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="lemon" viewBox="0 0 32 32">
+      <path d="M5.2 19.6c-1.6-5.4 2.3-11.4 8.6-13 3.1-.8 5.4-.3 7.4-1.4.9-.5 2-.1 2.2.9.2.7.9 1.5 1.9 2.4 3.6 3.3 3.8 9.4.1 13.5-3.2 3.6-7.6 4.6-11.2 4.1-2-.3-3.6.6-4.6 1.4-.8.6-1.9.2-2.2-.7-.3-1.1-1.4-2.1-2.2-7.2z" fill="#ffd83d" stroke="#6b4e00" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M10 12.5c1.6-2 3.9-3 6-3.2" fill="none" stroke="#fff6c4" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M22.5 5.2c1.2-2.6 4-3.6 6.6-2.9-.9 2.7-3.5 4-6.6 2.9z" fill="#4fb06d" stroke="#1f5a33" stroke-width="1"/>
+    </symbol>
+    <symbol id="logo" viewBox="2 4 26 28">
+      <path d="M9 7l2.5 3 2.5-4 2 4 2.5-3.5 1 4.5H8.5z" fill="#ffd83d" stroke="#6b4e00" stroke-width=".9" stroke-linejoin="round"/>
+      <use href="#lemon" x="3" y="9" width="22" height="22"/>
+    </symbol>
+    <symbol id="glass" viewBox="0 0 20 24">
+      <path d="M3 4h14l-1.8 17.2a1.6 1.6 0 0 1-1.6 1.4H6.4a1.6 1.6 0 0 1-1.6-1.4z" fill="rgba(255,248,220,.25)" stroke="#fff8dc" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M4.1 10h11.8l-1.2 11.1a1 1 0 0 1-1 .9H6.3a1 1 0 0 1-1-.9z" fill="#ffd83d"/>
+      <circle cx="15.5" cy="4.5" r="3.6" fill="#ffd83d" stroke="#6b4e00" stroke-width="1"/><path d="M15.5 1.5v6M12.6 4.5h5.8" stroke="#6b4e00" stroke-width=".7"/>
+    </symbol>
+    <symbol id="x" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#0b1d15" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header>
+    <h1 class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Lemon <span>Queens</span></h1>
+    <div class="stats">
+      <div class="stat"><b id="sLevel">1</b><small>Level</small></div>
+      <div class="stat time"><b id="sTime">0:00</b><small>Time</small></div>
+    </div>
+    <button class="iconbtn" id="menuBtn" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="view" id="puzzleView">
+      <div class="topline">
+        <p class="rules" id="rules">Place <strong>one lemon in every row, column and color patch</strong>. Lemons never touch, not even corner to corner.</p>
+      </div>
+      <div class="fit" id="pfit"><div class="board" id="board" role="grid" aria-label="Puzzle grid"></div></div>
+      <div class="dock">
+      <div class="bar">
+        <div class="progress" id="progress"><span>0</span> / 5</div>
+        <button class="btn toggle" id="lazyBtn" aria-pressed="false" title="Easy peel: placing a lemon crosses out every square it rules out"><i></i>Easy peel</button>
+        <button class="btn" id="hintBtn" aria-label="Hint">Hint<small id="hintCount"><svg aria-hidden="true"><use href="#glass"/></svg><span id="hintNum">3</span></small></button>
+        <button class="btn icon" id="undoBtn" aria-label="Undo" aria-disabled="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+        <button class="btn" id="clearBtn">Clear</button>
+      </div>
+      <div class="hintbar" id="hintbar" hidden role="status"><p id="hintText"></p><div class="acts"><button class="btn primary" id="hintDo">Show me</button><button class="btn" id="hintOk">Got it</button></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="dropView" hidden>
+      <div class="dropbar">
+        <div class="goal"><b>Squeezed <span id="dSq">0</span> / <span id="dHoles">2</span></b><small><span id="dLeft">8</span> blocks left · each lemon hole you fill = 1 glass of lemon-aid · jug <span id="dJug">3</span>/5</small></div>
+        <div class="nextbox">Next <canvas id="next"></canvas></div>
+        <button class="btn" id="endSqueeze">Stop</button>
+      </div>
+      <div class="fit" id="dfit"><canvas id="well" aria-label="Squeeze crate. Tap to turn, drag the block into place and let go to drop it."></canvas></div>
+      <div class="pad">
+        <button data-act="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-act="rotate" aria-label="Turn"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-act="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-act="soft" aria-label="Move down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-act="hard" class="drop" aria-label="Drop"><svg viewBox="0 0 24 24"><path d="M6 5l6 6 6-6M6 11l6 6 6-6M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="ad" id="ad" hidden role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <span class="tag">AD</span>
+  <div class="ring" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,248,220,.2)" stroke-width="4"/><circle id="adArc" cx="20" cy="20" r="17" fill="none" stroke="#ffd83d" stroke-width="4" stroke-linecap="round" stroke-dasharray="106.8" stroke-dashoffset="0" transform="rotate(-90 20 20)"/></svg><b id="adSec">5</b></div>
+  <svg class="hero" aria-hidden="true"><use href="#logo"/></svg>
+  <h2 id="adTitle"></h2>
+  <p id="adLine"></p>
+  <div class="price">Lemon Unlimited · free in the beta</div>
+  <button class="btn primary" id="adDone" disabled>Collect</button>
+  <small>Sample ad. In the real app, a partner's ad plays here.</small>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle"></h2>
+    <div id="ovBody"></div>
+    <div class="actions" id="ovActions"></div>
+    <div class="foot" id="ovFoot" hidden></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Constants ---------- */
+const COLORS = ['#f6a96b', '#8fd19e', '#f28b82', '#8ab4f8', '#c5a3e8', '#7fd3cf', '#c4dc7c', '#f4a6c6', '#b9bfc9'];
+const PIECES = [
+  [[1, 1, 1, 1]],
+  [[1, 1], [1, 1]],
+  [[0, 1, 0], [1, 1, 1]],
+  [[0, 1, 1], [1, 1, 0]],
+  [[1, 1, 0], [0, 1, 1]],
+  [[1, 0, 0], [1, 1, 1]],
+  [[0, 0, 1], [1, 1, 1]],
+];
+const LINE_POINTS = [0, 100, 300, 500, 800];
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Random ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, r) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ---------- Puzzle: generate, solve, check ---------- */
+// A hidden answer: one lemon per row and column, never touching (rows next to each other differ by 2+ columns).
+function randomAnswer(n, r) {
+  const cols = new Array(n), used = new Array(n).fill(false);
+  const bt = (row) => {
+    if (row === n) return true;
+    for (const c of shuffle([...Array(n).keys()], r)) {
+      if (used[c] || (row > 0 && Math.abs(cols[row - 1] - c) < 2)) continue;
+      used[c] = true; cols[row] = c;
+      if (bt(row + 1)) return true;
+      used[c] = false;
+    }
+    return false;
+  };
+  return bt(0) ? cols : null;
+}
+
+// Grow one color patch from each answer lemon until the grid is full. Patches stay connected.
+function growRegions(n, answer, r) {
+  const reg = Array.from({ length: n }, () => new Array(n).fill(-1));
+  answer.forEach((c, row) => { reg[row][c] = row; });
+  let left = n * n - n;
+  while (left > 0) {
+    const cand = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (reg[y][x] !== -1) continue;
+      if (y > 0 && reg[y - 1][x] !== -1) cand.push([y, x, reg[y - 1][x]]);
+      if (y < n - 1 && reg[y + 1][x] !== -1) cand.push([y, x, reg[y + 1][x]]);
+      if (x > 0 && reg[y][x - 1] !== -1) cand.push([y, x, reg[y][x - 1]]);
+      if (x < n - 1 && reg[y][x + 1] !== -1) cand.push([y, x, reg[y][x + 1]]);
+    }
+    const [y, x, id] = cand[Math.floor(r() * cand.length)];
+    reg[y][x] = id; left--;
+  }
+  // Shuffle which color each patch gets, so color order does not leak the answer rows.
+  const perm = shuffle([...Array(n).keys()], r);
+  return reg.map((row) => row.map((v) => perm[v]));
+}
+
+// Count solutions (stopping at `limit`). Full rule set: row, column, patch, no touching.
+function solve(reg, limit = 2) {
+  const n = reg.length;
+  const cols = new Array(n), colUsed = new Array(n).fill(false), regUsed = new Array(n).fill(false);
+  const sols = [];
+  const bt = (row) => {
+    if (row === n) { sols.push(cols.slice()); return sols.length >= limit; }
+    for (let c = 0; c < n; c++) {
+      const g = reg[row][c];
+      if (colUsed[c] || regUsed[g] || (row > 0 && Math.abs(cols[row - 1] - c) < 2)) continue;
+      colUsed[c] = regUsed[g] = true; cols[row] = c;
+      if (bt(row + 1)) return true;
+      colUsed[c] = regUsed[g] = false;
+    }
+    return false;
+  };
+  bt(0);
+  return { count: sols.length, sols };
+}
+
+function stillConnectedWithout(reg, id, sy, sx) {
+  const n = reg.length, cells = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (reg[y][x] === id && !(y === sy && x === sx)) cells.push(y * n + x);
+  if (!cells.length) return false;
+  const seen = new Set([cells[0]]), q = [cells[0]];
+  while (q.length) {
+    const v = q.pop(), y = Math.floor(v / n), x = v % n;
+    for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ny = y + dy, nx = x + dx, k = ny * n + nx;
+      if (ny < 0 || nx < 0 || ny >= n || nx >= n || seen.has(k) || reg[ny][nx] !== id || (ny === sy && nx === sx)) continue;
+      seen.add(k); q.push(k);
+    }
+  }
+  return seen.size === cells.length;
+}
+
+// When a layout has a second solution, move one of that solution's cells into a neighbouring patch to break it.
+function repair(reg, answer, r, rounds = 40) {
+  const n = reg.length;
+  for (let i = 0; i < rounds; i++) {
+    const s = solve(reg, 2);
+    if (s.count === 1) return true;
+    const alt = s.sols.find((sol) => sol.some((c, row) => c !== answer[row]));
+    const moves = [];
+    alt.forEach((c, row) => {
+      if (c === answer[row]) return;
+      const id = reg[row][c];
+      if (!stillConnectedWithout(reg, id, row, c)) return;
+      for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ny = row + dy, nx = c + dx;
+        if (ny >= 0 && nx >= 0 && ny < n && nx < n && reg[ny][nx] !== id) moves.push([row, c, reg[ny][nx]]);
+      }
+    });
+    if (!moves.length) return false;
+    const [y, x, to] = moves[Math.floor(r() * moves.length)];
+    reg[y][x] = to;
+  }
+  return solve(reg, 2).count === 1;
+}
+
+// Solve a puzzle with the hint engine alone and count which tricks it needed.
+function grade(pz) {
+  const n = pz.n, m = Array.from({ length: n }, () => new Array(n).fill(0));
+  let whatIf = 0, reveal = 0, score = 0;
+  for (let s = 0; s < 400 && !evaluate(pz.reg, m).solved; s++) {
+    const h = findHint(pz, m, true);
+    if (h.reveal) reveal++;
+    if (h.kind === 'whatif') whatIf++;
+    // Difficulty: harder deductions weigh more (weights are a first guess, to tune with play data).
+    score += h.kind === 'whatif' ? 8 : h.kind === 'elim' ? 2 : h.kind === 'confine' ? [0, 1, 3, 6, 10, 15][h.size] : 0;
+    h.apply.cells.forEach((k) => { m[Math.floor(k / n)][k % n] = h.apply.type === 'cross' ? 2 : h.apply.type === 'lemon' ? 1 : 0; });
+  }
+  return { whatIf, reveal, score };
+}
+// Every puzzle must be solvable by reasoning (no lemon ever has to be given away).
+// Easy puzzles also avoid "what if" steps.
+function generate(n, seed, budgetMs = 600, allowWhatIf = true) {
+  const r = rng(seed);
+  const t0 = performance.now();
+  let fallback = null, fallbackScore = Infinity;
+  for (let tries = 1; tries < 5000; tries++) {
+    const answer = randomAnswer(n, r);
+    const reg = growRegions(n, answer, r);
+    if (repair(reg, answer, r)) {
+      const pz = { n, reg, answer, unique: true, tries };
+      const g = grade(pz); pz.grade = g;
+      // At most 2 "what if" steps per puzzle, none on easy levels.
+      if (g.reveal === 0 && g.whatIf <= (allowWhatIf ? 2 : 0)) return pz;
+      const score = g.reveal * 100 + g.whatIf;
+      if (score < fallbackScore) { fallback = pz; fallbackScore = score; }
+    } else if (!fallback) fallback = { n, reg, answer, unique: false, tries };
+    if (performance.now() - t0 > budgetMs) break;
+  }
+  return fallback;
+}
+
+// Make several fair puzzles and pick one by difficulty: 0 = the easiest of the batch, 1 = the hardest.
+function pickPuzzle(n, allowWhatIf, target, seed = (Math.random() * 4294967296) >>> 0) {
+  const t0 = performance.now(), batch = [];
+  for (let i = 0; i < 10 && (i < 2 || performance.now() - t0 < 350); i++) {
+    const pz = generate(n, (seed + i * 7919) >>> 0, 300, allowWhatIf);
+    if (pz && pz.unique && pz.grade && pz.grade.reveal === 0) batch.push(pz);
+  }
+  if (!batch.length) return generate(n, seed, 600, allowWhatIf);
+  batch.sort((a, b) => a.grade.score - b.grade.score);
+  const pz = batch[Math.round(Math.max(0, Math.min(1, target)) * (batch.length - 1))];
+  pz.batch = batch.map((b) => b.grade.score);
+  return pz;
+}
+
+// Which placed lemons break a rule, and is the grid solved?
+function evaluate(reg, marks) {
+  const n = reg.length, lemons = [], bad = new Set();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (marks[y][x] === 1) lemons.push([y, x]);
+  for (let i = 0; i < lemons.length; i++) for (let j = i + 1; j < lemons.length; j++) {
+    const [ay, ax] = lemons[i], [by, bx] = lemons[j];
+    if (ay === by || ax === bx || reg[ay][ax] === reg[by][bx] || (Math.abs(ay - by) <= 1 && Math.abs(ax - bx) <= 1)) {
+      bad.add(ay * n + ax); bad.add(by * n + bx);
+    }
+  }
+  return { lemons, bad, solved: lemons.length === n && bad.size === 0 };
+}
+
+/* ---------- Falling-block logic ---------- */
+function rotateCW(m) {
+  const h = m.length, w = m[0].length;
+  const out = Array.from({ length: w }, () => new Array(h).fill(0));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[x][h - 1 - y] = m[y][x];
+  return out;
+}
+// Cells: 0 empty, -1 empty lemon hole, >0 filled with color index+1.
+function collide(grid, m, px, py) {
+  const H = grid.length, W = grid[0].length;
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
+    if (!m[y][x]) continue;
+    const gx = px + x, gy = py + y;
+    if (gx < 0 || gx >= W || gy >= H) return true;
+    if (gy >= 0 && grid[gy][gx] > 0) return true;
+  }
+  return false;
+}
+function clearFull(grid) {
+  const W = grid[0].length, H = grid.length;
+  const keep = grid.filter((row) => !row.every((v) => v > 0));
+  const cleared = H - keep.length;
+  while (keep.length < H) keep.unshift(new Array(W).fill(0));
+  return { grid: keep, cleared };
+}
+// The bottom rows of the solved puzzle become the crate floor; each lemon becomes a hole.
+function seedRows(puzzle, k, W, H) {
+  const grid = Array.from({ length: H }, () => new Array(W).fill(0));
+  const n = puzzle.n;
+  for (let i = 0; i < k; i++) {
+    const row = n - k + i, gy = H - k + i;
+    for (let x = 0; x < W; x++) grid[gy][x] = x === puzzle.answer[row] ? -1 : puzzle.reg[row][x] + 1;
+  }
+  return grid;
+}
+
+/* ---------- Hint engine ---------- */
+const COLOR_NAMES = ['orange', 'green', 'red', 'blue', 'purple', 'teal', 'lime', 'pink', 'grey'];
+// Finds the next step a person could reason out, simplest rule first.
+// Returns { text, targets, zone, apply: { type: 'cross' | 'lemon' | 'clear', cells } }.
+function findHint(pz, marks, lazy) {
+  const { n, reg, answer } = pz;
+  const key = (y, x) => y * n + x, rc = (k) => [Math.floor(k / n), k % n];
+  const patchName = (g) => `the <b>${COLOR_NAMES[g]}</b> patch`;
+  const units = [];
+  for (let i = 0; i < n; i++) units.push({ kind: 'row', id: i, name: `<b>row ${i + 1}</b>`, cells: [...Array(n).keys()].map((x) => key(i, x)) });
+  for (let i = 0; i < n; i++) units.push({ kind: 'col', id: i, name: `<b>column ${i + 1}</b>`, cells: [...Array(n).keys()].map((y) => key(y, i)) });
+  for (let g = 0; g < n; g++) {
+    const c = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (reg[y][x] === g) c.push(key(y, x));
+    units.push({ kind: 'patch', id: g, name: patchName(g), cells: c });
+  }
+  const lemons = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (marks[y][x] === 1) lemons.push(key(y, x));
+  const sees = (a, b) => { const [ay, ax] = rc(a), [by, bx] = rc(b); return a !== b && (ay === by || ax === bx || reg[ay][ax] === reg[by][bx] || (Math.abs(ay - by) <= 1 && Math.abs(ax - bx) <= 1)); };
+
+  // 1. Mistakes first: clashing lemons, lemons off the solution, crosses on a lemon square.
+  const ev = evaluate(reg, marks);
+  if (ev.bad.size) {
+    const wrong = [...ev.bad].filter((k) => answer[rc(k)[0]] !== rc(k)[1]);
+    return { text: '<b>Sour note:</b> these lemons clash. They share a row, column or patch, or they touch. Remove one.', targets: [...ev.bad], zone: [], apply: { type: 'clear', cells: wrong.length ? wrong : [...ev.bad].slice(0, 1) } };
+  }
+  const offAnswer = lemons.filter((k) => answer[rc(k)[0]] !== rc(k)[1]);
+  if (offAnswer.length) return { text: '<b>Bit of a bitter one:</b> this lemon breaks no rule yet, but it leads to a dead end later. Remove it.', targets: [offAnswer[0]], zone: [], apply: { type: 'clear', cells: [offAnswer[0]] } };
+  for (let y = 0; y < n; y++) if (marks[y][answer[y]] === 2) {
+    return { text: 'This square is crossed out, but a lemon belongs here. Clear the cross.', targets: [key(y, answer[y])], zone: [], apply: { type: 'clear', cells: [key(y, answer[y])] } };
+  }
+
+  const blocked = new Set(); lemons.forEach((l) => { for (let k = 0; k < n * n; k++) if (sees(l, k)) blocked.add(k); });
+  // 2. Squares a placed lemon already rules out (lazy mode does this automatically).
+  if (!lazy) for (const l of lemons) {
+    const t = []; for (let k = 0; k < n * n; k++) if (sees(l, k) && marks[rc(k)[0]][rc(k)[1]] === 0) t.push(k);
+    if (t.length) return { text: 'A lemon rules out its whole row, column and patch, and the squares touching it. Cross them out.', targets: t, zone: [l], apply: { type: 'cross', cells: t } };
+  }
+  const free = new Set(); for (let k = 0; k < n * n; k++) { const [y, x] = rc(k); if (marks[y][x] === 0 && !blocked.has(k)) free.add(k); }
+  const lemonIn = (u) => u.cells.some((k) => marks[rc(k)[0]][rc(k)[1]] === 1);
+  const open = units.filter((u) => !lemonIn(u)).map((u) => ({ ...u, free: u.cells.filter((k) => free.has(k)) }));
+
+  // 3. Only one free square left in a row, column or patch.
+  const single = open.filter((u) => u.free.length === 1).sort((a, b) => (a.kind === 'patch' ? -1 : 0) - (b.kind === 'patch' ? -1 : 0))[0];
+  if (single) return { text: `Only one free square is left in ${single.name}, so its lemon goes there.`, targets: single.free, zone: single.cells, apply: { type: 'lemon', cells: single.free } };
+
+  // 4. Some patches fit inside the same number of rows (or columns): those lines belong to them.
+  const patches = open.filter((u) => u.kind === 'patch');
+  const subsets = (arr, k, start = 0, acc = [], out = []) => { if (acc.length === k) { out.push(acc.slice()); return out; } for (let i = start; i < arr.length; i++) { acc.push(arr[i]); subsets(arr, k, i + 1, acc, out); acc.pop(); } return out; };
+  const listOf = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+  const lineList = (ln) => (ln.length > 2 && ln[ln.length - 1] - ln[0] === ln.length - 1 ? `${ln[0]} to ${ln[ln.length - 1]}` : listOf(ln));
+  // Up to half the grid: e.g. 4 patches that only fit in the top 4 rows of an 8 x 8.
+  for (let size = 1; size <= Math.floor(n / 2); size++) for (const axis of ['row', 'col']) {
+    const at = (k) => (axis === 'row' ? rc(k)[0] : rc(k)[1]);
+    for (const set of subsets(patches, size)) {
+      const lines = new Set(); set.forEach((u) => u.free.forEach((k) => lines.add(at(k))));
+      if (lines.size !== size) continue;
+      const ids = new Set(set.map((u) => u.id));
+      const t = [...free].filter((k) => lines.has(at(k)) && !ids.has(reg[rc(k)[0]][rc(k)[1]]));
+      if (!t.length) continue;
+      const ln = [...lines].sort((a, b) => a - b).map((v) => v + 1), word = axis === 'row' ? 'row' : 'column';
+      const names = listOf(set.map((u) => u.name));
+      const text = size === 1
+        ? `${names[0].toUpperCase() + names.slice(1)} only has free squares in <b>${word} ${ln[0]}</b>, so that ${word}'s lemon must be in it. Cross out the rest of ${word} ${ln[0]}.`
+        : `${names[0].toUpperCase() + names.slice(1)} only fit in <b>${word}s ${lineList(ln)}</b>, so those ${word}s' lemons belong to them. Cross out the other squares in those ${word}s.`;
+      return { text, targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
+    }
+  }
+  // 4b. Rows (or columns) whose free squares all lie in as many patches: those patches' lemons are in them.
+  for (let size = 2; size <= Math.floor(n / 2); size++) for (const axis of ['row', 'col']) {
+    const lines = open.filter((v) => v.kind === axis);
+    for (const set of subsets(lines, size)) {
+      const gs = new Set(); set.forEach((u) => u.free.forEach((k) => gs.add(reg[rc(k)[0]][rc(k)[1]])));
+      if (gs.size !== size) continue;
+      const inSet = new Set(set.flatMap((u) => u.cells));
+      const t = [...free].filter((k) => gs.has(reg[rc(k)[0]][rc(k)[1]]) && !inSet.has(k));
+      if (!t.length) continue;
+      const ln = set.map((u) => u.id + 1).sort((a, b) => a - b), word = axis === 'row' ? 'row' : 'column';
+      const text = `The free squares of <b>${word}s ${lineList(ln)}</b> all lie in ${listOf([...gs].map(patchName))}, so those patches' lemons are all used up there. Cross out the rest of those patches.`;
+      return { text, targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
+    }
+  }
+  // 4c. A row or column whose free squares are all in one patch: the rest of that patch is out.
+  for (const u of open.filter((v) => v.kind !== 'patch')) {
+    const gs = new Set(u.free.map((k) => reg[rc(k)[0]][rc(k)[1]]));
+    if (gs.size !== 1) continue;
+    const g = [...gs][0];
+    const t = [...free].filter((k) => reg[rc(k)[0]][rc(k)[1]] === g && !u.cells.includes(k));
+    if (t.length) return { text: `All free squares of ${u.name} are in ${patchName(g)}, so that patch's lemon sits in ${u.name}. Cross out the rest of the patch.`, targets: t, zone: u.free, apply: { type: 'cross', cells: t }, kind: 'confine', size: 1 };
+  }
+  // 5. A lemon here would leave some row, column or patch with no free square.
+  for (const c of free) {
+    for (const u of open) {
+      if (u.cells.includes(c)) continue;
+      if (u.free.length && u.free.every((k) => sees(c, k))) {
+        // Explain how each of the unit's free squares would be ruled out.
+        const [cy, cx] = rc(c), g = reg[cy][cx];
+        const why = { patch: 0, row: 0, col: 0, touch: 0 };
+        u.free.forEach((k) => { const [y, x] = rc(k);
+          if (reg[y][x] === g) why.patch++; else if (y === cy) why.row++; else if (x === cx) why.col++; else why.touch++; });
+        const total = u.free.length, many = total > 1;
+        const cnt = (v) => (v === total ? (many ? (total === 2 ? 'both' : 'all') : 'it') : v === 1 ? 'one' : String(v));
+        const parts = [];
+        if (why.touch) parts.push(`touch ${cnt(why.touch)}`);
+        if (why.patch) parts.push(`share ${patchName(g)} with ${cnt(why.patch)}`);
+        if (why.row) parts.push(`share <b>row ${cy + 1}</b> with ${cnt(why.row)}`);
+        if (why.col) parts.push(`share <b>column ${cx + 1}</b> with ${cnt(why.col)}`);
+        const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
+        const what = many ? `the ${total} free squares` : 'the only free square';
+        const text = `Look at ${what} of ${u.name}. A lemon here would ${list}${many ? ' of them' : ''}, leaving ${u.name} no room for its lemon. Cross this square out.`;
+        return { text, targets: [c], zone: u.free, apply: { type: 'cross', cells: [c] }, kind: 'elim' };
+      }
+    }
+  }
+  // 6. "What if": put a lemon here, follow the forced moves, and see some row, column or patch run out of room.
+  const place = (L, F, k) => { L.add(k); F.delete(k); for (const f of [...F]) if (sees(k, f)) F.delete(f); };
+  const whatIf = (start) => {
+    const L = new Set(lemons), F = new Set(free), steps = [];
+    place(L, F, start);
+    for (let guard = 0; guard <= n; guard++) {
+      let single = null;
+      for (const u of units) {
+        if (u.cells.some((k) => L.has(k))) continue;
+        const fr = u.cells.filter((k) => F.has(k));
+        if (!fr.length) return { dead: u, steps };
+        if (fr.length === 1 && !single) single = { unit: u, cell: fr[0] };
+      }
+      if (!single) return null;
+      steps.push(single); place(L, F, single.cell);
+    }
+    return null;
+  };
+  let bestWI = null;
+  for (const c of free) {
+    const res = whatIf(c);
+    if (res && (!bestWI || res.steps.length < bestWI.res.steps.length)) bestWI = { c, res };
+    if (bestWI && bestWI.res.steps.length <= 1) break;
+  }
+  if (bestWI) {
+    const { c, res } = bestWI;
+    const at = (u, k) => (u.kind === 'row' ? `column ${rc(k)[1] + 1}` : u.kind === 'col' ? `row ${rc(k)[0] + 1}` : `row ${rc(k)[0] + 1}, column ${rc(k)[1] + 1}`);
+    const chain = res.steps.slice(0, 4).map((st) => `${st.unit.name} would need its lemon in ${at(st.unit, st.cell)}`);
+    const more = res.steps.length > 4 ? ', and so on' : '';
+    const text = `<b>Try a "what if":</b> say a lemon went here. ${chain.length ? 'Then ' + chain.join(', then ') + more + '. In the end, ' : 'Then '}${res.dead.name} would have no free square left. So no lemon here. Cross it out.`;
+    return { text, targets: [c], zone: res.steps.map((st) => st.cell).concat(res.dead.cells.filter((k) => k !== c)), apply: { type: 'cross', cells: [c] }, kind: 'whatif' };
+  }
+  // 7. Nothing simple left: reveal a lemon.
+  const y = [...Array(n).keys()].find((r) => marks[r][answer[r]] !== 1);
+  return { text: '<b>Tough rind to crack:</b> no simple step is left here, so here is a lemon from the solution.', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', cells: [key(y, answer[y])] }, reveal: true };
+}
+
+/* ---------- Save ---------- */
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('lemon-queens-v1') || '{}'); } catch (e) { return {}; } },
+  set(v) { try { localStorage.setItem('lemon-queens-v1', JSON.stringify(v)); } catch (e) { /* storage blocked */ } },
+};
+const saved = store.get();
+const S = {
+  level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
+};
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
+function hud() { $('#sLevel').textContent = S.level; $('#sTime').textContent = fmtTime(S.elapsed); }
+const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const sizeFor = (level) => [5, 5, 6, 6, 7, 7, 8, 8, 9][Math.min(level - 1, 8)];
+// Skill: 1.0 = solving at par time with no hints. Par times are first guesses, to tune with play data.
+const PAR = { 5: 60, 6: 120, 7: 200, 8: 300, 9: 420 };
+const skillName = (k) => (k < 0.75 ? 'Relaxed' : k < 1.05 ? 'Steady' : k < 1.3 ? 'Zesty' : 'Tough');
+// Strong players get one lemon hole per squeeze round, everyone else two.
+// Needs 3 solved puzzles first, so one lucky solve doesn't count.
+const seededRowsFor = () => (S.skill >= 1.2 && S.skillHist.length >= 3 ? 1 : 2);
+
+/* ---------- Sound + haptics ---------- */
+let ac = null;
+function tone(freq, dur = 0.08, type = 'sine', vol = 0.12, slide = 0, delay = 0) {
+  if (S.muted) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* no audio */ }
+}
+function buzz(p) { if (S.muted) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* no haptics */ } }
+const SFX = {
+  place: () => tone(700, 0.1, 'triangle', 0.14, 1.25),
+  mark: () => tone(320, 0.04, 'square', 0.04),
+  unmark: () => tone(240, 0.04, 'square', 0.03),
+  bad: () => tone(150, 0.16, 'sawtooth', 0.06, 0.8),
+  solve: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.13, 0, i * 0.09)),
+  move: () => tone(420, 0.025, 'square', 0.025),
+  turn: () => tone(560, 0.04, 'triangle', 0.05),
+  lock: () => tone(110, 0.08, 'sine', 0.2, 0.7),
+  squeeze: () => tone(900, 0.12, 'sine', 0.1, 1.6),
+  line: (n) => { for (let i = 0; i < n + 1; i++) tone(440 * Math.pow(1.26, i), 0.12, 'triangle', 0.12, 1.1, i * 0.07); },
+  level: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.13, 0, i * 0.1)),
+  over: () => tone(330, 0.6, 'sawtooth', 0.07, 0.35),
+};
+
+/* ---------- Timer: runs only while the puzzle is on screen ---------- */
+let lastTick = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(1000, now - lastTick); lastTick = now;
+  if (S.phase === 'puzzle' && $('#overlay').hidden && $('#ad').hidden && !document.hidden) { S.elapsed += dt; $('#sTime').textContent = fmtTime(S.elapsed); }
+}, 250);
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
+
+/* ---------- Overlay ---------- */
+// dismiss: tapping outside the card closes it (true), or runs that function.
+function overlay(title, html, actions, foot = '', dismiss = null, kind = '') {
+  S.ovDismiss = dismiss; S.ovKind = kind;
+  $('#ovTitle').textContent = title;
+  $('#ovBody').innerHTML = html;
+  const box = $('#ovActions'); box.innerHTML = '';
+  const f = $('#ovFoot'); f.innerHTML = foot; f.hidden = !foot;
+  actions.forEach(([label, fn, primary, extra, icon]) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : '') + (extra ? ' ' + extra : '');
+    if (typeof label === 'object') b.innerHTML = label.html; else b.textContent = label;
+    if (icon) b.insertAdjacentHTML('afterbegin', `<svg class="bi" aria-hidden="true"><use href="#${icon}"/></svg>`);
+    b.addEventListener('click', () => { closeOverlay(); fn && fn(); resume(); });
+    box.appendChild(b);
+  });
+  $('#overlay').hidden = false;
+  const first = box.querySelector('button'); first && first.focus({ preventScroll: true });
+}
+function closeOverlay() { $('#overlay').hidden = true; S.ovKind = ''; }
+// Between puzzles (solved or squeezed), closing a side card brings the result card back.
+function resume() {
+  if ($('#overlay').hidden && $('#ad').hidden && (S.phase === 'solved' || S.phase === 'squeezed') && S.reopen) S.reopen();
+}
+$('#ovFoot').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (!go) return;
+  closeOverlay(); go.dataset.go === 'progress' ? showProgress() : openMenu();
+});
+$('#overlay').addEventListener('click', (e) => {
+  if (e.target !== e.currentTarget || !S.ovDismiss) return;
+  const fn = S.ovDismiss; closeOverlay(); if (typeof fn === 'function') fn(); resume();
+});
+
+function show(view) {
+  $('#puzzleView').hidden = view !== 'puzzle';
+  $('#dropView').hidden = view !== 'drop';
+  requestAnimationFrame(fitAll);
+}
+
+/* ---------- Patch outlines ---------- */
+// One SVG over the grid: thin lines inside a patch, thick lines between patches.
+// Square line caps make thick lines overlap where they meet, so corners are closed.
+function outlinePaths(reg) {
+  const n = reg.length; let thin = '', thick = '';
+  for (let y = 0; y <= n; y++) for (let x = 0; x < n; x++) {
+    const a = y > 0 ? reg[y - 1][x] : -1, b = y < n ? reg[y][x] : -1;
+    if (a !== b) thick += `M${x} ${y}H${x + 1}`; else thin += `M${x} ${y}H${x + 1}`;
+  }
+  for (let x = 0; x <= n; x++) for (let y = 0; y < n; y++) {
+    const a = x > 0 ? reg[y][x - 1] : -1, b = x < n ? reg[y][x] : -1;
+    if (a !== b) thick += `M${x} ${y}V${y + 1}`; else thin += `M${x} ${y}V${y + 1}`;
+  }
+  return { thin, thick };
+}
+function linesMarkup(reg, w) {
+  const { thin, thick } = outlinePaths(reg);
+  return `<path class="thin" d="${thin}" fill="none" stroke="rgba(11,29,21,.2)" stroke-width="1" vector-effect="non-scaling-stroke"/>` +
+    `<path d="${thick}" fill="none" stroke="#0b1d15" stroke-width="${w}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
+}
+function outlineSVG(reg) {
+  const n = reg.length;
+  return `<svg class="lines" viewBox="0 0 ${n} ${n}" preserveAspectRatio="none" aria-hidden="true">${linesMarkup(reg, 3.5)}</svg>`;
+}
+
+/* ---------- How to play ---------- */
+const EXAMPLE = generate(5, 20261201);
+function exampleBoardSVG(px) {
+  const { reg, answer } = EXAMPLE, n = 5;
+  let out = `<svg width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" aria-label="Example of a solved grid">`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[reg[y][x]]}"/>`;
+  out += linesMarkup(reg, 2.5);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (answer[y] === x) out += `<use href="#logo" x="${x + 0.12}" y="${y + 0.08}" width="0.76" height="0.84"/>`;
+    else if (Math.abs(answer[y] - x) <= 1 || (y > 0 && Math.abs(answer[y - 1] - x) <= 1) || (y < n - 1 && Math.abs(answer[y + 1] - x) <= 1))
+      out += `<use href="#x" x="${x + 0.33}" y="${y + 0.33}" width="0.34" height="0.34" opacity=".5"/>`;
+  }
+  return out + '</svg>';
+}
+function exampleCrateSVG(px) {
+  const { reg, answer } = EXAMPLE, n = 5, H = 6;
+  let out = `<svg width="${px * n / H}" height="${px}" viewBox="0 0 ${n} ${H}" aria-label="Example of the crate with lemon holes"><rect width="${n}" height="${H}" fill="#0c2219"/>`;
+  const cellR = (x, y, c) => `<rect x="${x + 0.06}" y="${y + 0.06}" width="0.88" height="0.88" rx="0.2" fill="${c}"/>`;
+  for (let i = 0; i < 2; i++) {
+    const row = n - 2 + i, gy = H - 2 + i;
+    for (let x = 0; x < n; x++) {
+      if (x === answer[row]) out += `<rect x="${x + 0.1}" y="${gy + 0.1}" width="0.8" height="0.8" rx="0.2" fill="none" stroke="#ffd83d" stroke-width="0.06" stroke-dasharray="0.12 0.08"/><use href="#lemon" x="${x + 0.15}" y="${gy + 0.15}" width="0.7" height="0.7"/>`;
+      else out += cellR(x, gy, COLORS[reg[row][x]]);
+    }
+  }
+  const hx = Math.min(Math.max(answer[n - 2], 1), n - 2);
+  [[hx - 1, 1], [hx, 1], [hx + 1, 1], [hx, 2]].forEach(([x, y]) => { out += cellR(x, y, '#ffd83d'); });
+  return out + '</svg>';
+}
+function showIntro(then) {
+  const done = () => { S.seenIntro = true; save(); then && then(); };
+  overlay('How to play',
+    `<div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+     <div class="welcome"><svg aria-hidden="true"><use href="#logo"/></svg><span>Welcome to <b>Lemon Queens</b>, where every lemon wears a crown.</span></div>
+     <div class="steps">Step 1 of 2 · The puzzle</div>
+     <div class="fig"><figure>${exampleBoardSVG(150)}<figcaption>A solved 5 × 5 grid</figcaption></figure></div>
+     <ul><li>Put <b>one lemon in every row, every column and every color patch</b>.</li>
+     <li>Lemons <b>never touch</b>, not even corner to corner.</li>
+     <li>Tap a square once for <b>✕</b> (a note that no lemon goes there), twice for a <b>lemon</b>, three times to clear it.</li>
+     <li>Slide your finger across squares to <b>cross out many at once</b>.</li>
+     <li>Switch on <b>Easy peel</b> and every lemon you place crosses out the squares it rules out.</li></ul></div>`,
+    [['Next', () => overlay('How to play',
+      `<div style="display:flex;flex-direction:column;gap:12px">
+       <div class="steps">Step 2 of 2 · Hints and the squeeze round</div>
+       <div class="fig"><figure>${exampleCrateSVG(150)}<figcaption>Your bottom rows, with lemon holes</figcaption></figure></div>
+       <ul><li>Stuck? <b>Hint</b> shows the next step you can work out, and why.</li>
+       <li>After each puzzle there's an optional <b>squeeze round</b>: your bottom rows drop into a crate, leaving a <b>lemon hole</b> where each lemon sat.</li>
+       <li>Squeeze a block into a lemon hole to <b>press out a glass of lemon-aid</b>, one hint each. Your jug holds 5. Blocks wait for you, and there's no way to lose. Tap to turn, drag a block into place and let go.</li></ul></div>`,
+      [["Let's squeeze", done, true]]), true], ['Skip', done]]);
+}
+
+/* ---------- Puzzle phase ---------- */
+const board = $('#board');
+let cells = [];
+
+function newPuzzle() {
+  const n = sizeFor(S.level);
+  // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
+  S.puzzle = pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
+  S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
+  S.reopen = null; S.hints = 0; S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
+  S.peelPass = false; // an ad-unlocked peel lasts one puzzle
+  if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
+  S.peelUsed = S.lazy;
+  buildBoard(); renderBoard(); show('puzzle'); hud();
+}
+
+function buildBoard() {
+  const { n, reg } = S.puzzle;
+  board.innerHTML = ''; board.classList.remove('solved'); board.classList.toggle('cb', S.cb);
+  board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+  cells = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const b = document.createElement('button');
+    b.className = 'cell'; b.dataset.y = y; b.dataset.x = x;
+    b.setAttribute('role', 'gridcell');
+    b.style.backgroundColor = COLORS[reg[y][x]]; b.dataset.p = reg[y][x];
+    board.appendChild(b); cells.push(b);
+  }
+  board.insertAdjacentHTML('beforeend', outlineSVG(reg));
+  fitAll();
+}
+
+function renderBoard() {
+  const { n, reg } = S.puzzle;
+  const ev = evaluate(reg, S.marks);
+  const auto = autoCrosses();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const b = cells[y * n + x], m0 = S.marks[y][x];
+    const m = m0 === 0 && auto.has(y * n + x) ? 3 : m0; // 3 = crossed by lazy mode
+    if (b.dataset.m !== String(m)) {
+      b.dataset.m = m;
+      b.innerHTML = m === 1 ? '<svg class="lemon-svg"><use href="#logo"/></svg>' : m === 2 ? '<svg class="x"><use href="#x"/></svg>' : m === 3 ? '<svg class="x auto"><use href="#x"/></svg>' : '';
+      const state = m === 1 ? 'lemon' : m >= 2 ? 'crossed out' : 'empty';
+      b.setAttribute('aria-label', `Row ${y + 1}, column ${x + 1}, ${state}`);
+    }
+    b.classList.toggle('bad', ev.bad.has(y * n + x));
+  }
+  $('#progress').innerHTML = `<span>${ev.lemons.length}</span> / ${n}`;
+  $('#progress').setAttribute('aria-label', `${ev.lemons.length} of ${n} lemons placed`);
+  return ev;
+}
+
+// Lazy mode: every empty square that a placed lemon rules out (same row, column, patch, or touching).
+function autoCrosses() {
+  const out = new Set();
+  if (!S.lazy || !S.puzzle) return out;
+  const { n, reg } = S.puzzle;
+  for (let ly = 0; ly < n; ly++) for (let lx = 0; lx < n; lx++) {
+    if (S.marks[ly][lx] !== 1) continue;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (y === ly && x === lx) continue;
+      if (y === ly || x === lx || reg[y][x] === reg[ly][lx] || (Math.abs(y - ly) <= 1 && Math.abs(x - lx) <= 1)) out.add(y * n + x);
+    }
+  }
+  return out;
+}
+// What a square shows: 0 empty, 1 lemon, 2 cross (own or lazy-mode).
+function shown(y, x) {
+  const m = S.marks[y][x];
+  return m === 0 && autoCrosses().has(y * S.puzzle.n + x) ? 2 : m;
+}
+
+// Undo: a snapshot of the marks before every change (tap, swipe, hint, clear).
+function snap() { S.undo.push(S.marks.map((r) => r.slice())); if (S.undo.length > 300) S.undo.shift(); syncUndo(); }
+// aria-disabled, not disabled: a button disabled mid-tap can swallow the next tap in Chrome.
+function syncUndo() { const b = $('#undoBtn'); if (b) b.setAttribute('aria-disabled', String(!(S.undo && S.undo.length))); }
+function undo() {
+  if (S.phase !== 'puzzle' || !S.undo.length) return;
+  clearHint(); S.marks = S.undo.pop(); syncUndo(); renderBoard(); SFX.unmark();
+}
+function tapCell(y, x) {
+  clearHint(); snap();
+  const before = evaluate(S.puzzle.reg, S.marks).bad.size;
+  S.marks[y][x] = [2, 0, 1][shown(y, x)]; // empty -> cross -> lemon -> empty
+  const m = S.marks[y][x];
+  const ev = renderBoard();
+  if (m === 1) {
+    if (ev.bad.size > before) { SFX.bad(); buzz([25, 40, 25]); } else { SFX.place(); buzz(12); }
+  } else if (m === 2) SFX.mark(); else SFX.unmark();
+  if (ev.solved) puzzleSolved();
+}
+
+// Press on a square: a tap cycles it. Sliding onto other squares paints crosses on every empty
+// square you pass (or wipes crosses, if the stroke started on a cross). Lemons are never touched.
+let stroke = null;
+const cellAt = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return el && el.closest && el.closest('#board .cell'); };
+board.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.cell');
+  if (!b || S.phase !== 'puzzle' || e.button > 0) return;
+  e.preventDefault();
+  const y = +b.dataset.y, x = +b.dataset.x;
+  stroke = { start: [y, x], erase: shown(y, x) === 2, painted: false, seen: new Set([y * S.puzzle.n + x]) };
+});
+function paint(y, x) {
+  const sh = shown(y, x);
+  if (stroke.erase) { if (S.marks[y][x] === 2) { S.marks[y][x] = 0; return true; } }
+  else if (sh === 0) { S.marks[y][x] = 2; return true; }
+  return false;
+}
+board.addEventListener('pointermove', (e) => {
+  if (!stroke || S.phase !== 'puzzle') return;
+  const b = cellAt(e.clientX, e.clientY);
+  if (!b) return;
+  const y = +b.dataset.y, x = +b.dataset.x, k = y * S.puzzle.n + x;
+  if (stroke.seen.has(k)) return;
+  stroke.seen.add(k);
+  let changed = false;
+  if (!stroke.painted) { stroke.painted = true; snap(); changed = paint(...stroke.start) || changed; }
+  changed = paint(y, x) || changed;
+  if (changed) { clearHint(); renderBoard(); stroke.erase ? SFX.unmark() : SFX.mark(); buzz(5); }
+});
+window.addEventListener('pointerup', () => {
+  if (!stroke) return;
+  const s = stroke; stroke = null;
+  if (!s.painted && S.phase === 'puzzle') tapCell(...s.start);
+});
+window.addEventListener('pointercancel', () => { stroke = null; });
+board.addEventListener('click', (e) => { // keyboard (Enter/Space) only; pointer taps are handled above
+  const b = e.target.closest('.cell');
+  if (b && e.detail === 0 && S.phase === 'puzzle') tapCell(+b.dataset.y, +b.dataset.x);
+});
+
+const lazyBtn = $('#lazyBtn');
+function syncLazy() { lazyBtn.setAttribute('aria-pressed', String(S.lazy)); }
+// Easy peel: free for 2 puzzles, then a €0.99 unlock (or part of Plus). During the family beta every unlock is free.
+const peelOpen = () => S.ownsPeel || S.ownsPlus || S.peelTrial > 0 || S.peelPass;
+let toastTimer = null;
+function toast(html) {
+  const r = $('#rules'); if (!r.dataset.orig) r.dataset.orig = r.innerHTML;
+  r.innerHTML = html; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { r.innerHTML = r.dataset.orig; }, 3200);
+}
+function peelPaywall() {
+  overlay('Your free peel is up',
+    `<p>Easy peel crosses out every square a lemon rules out. You've tried it for free for 2 puzzles.</p>
+     <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: unlimited lemon-aid, no ads, Easy peel included.</p>
+     <p class="dim">Beta: both are free while we test. Later, Easy peel will be €0.99 and Lemon Unlimited €3.99.</p>`,
+    [['Watch a short ad: peel this puzzle', () => playAd(() => { S.peelPass = true; S.lazy = true; save(); syncLazy(); renderBoard(); SFX.mark(); }, 'Start peeling'), true],
+     ['Keep Easy peel · free in the beta', () => buy('peel')], [UNLIMITED, () => buy('plus'), false, 'offer', 'logo'],
+     ['Not now', null]], '', true);
+}
+function buy(what) {
+  if (what === 'peel') S.ownsPeel = true; else S.ownsPlus = true;
+  S.lazy = true; S.peelUsed = true; save(); syncLazy(); if (S.puzzle) renderBoard(); SFX.level();
+  overlay(what === 'plus' ? 'Zest decision ever!' : 'A-peeling choice!', what === 'plus'
+    ? '<p>Lemon Unlimited is yours: unlimited lemon-aid, no ads and Easy peel. (Free during the beta.)</p>'
+    : '<p>Easy peel is yours to keep. (Free during the beta.)</p>', [['Back to the puzzle', null, true]], '', true);
+}
+lazyBtn.addEventListener('click', () => {
+  if (!S.lazy && !peelOpen()) return peelPaywall();
+  S.lazy = !S.lazy; save(); syncLazy(); if (S.puzzle) renderBoard(); S.lazy ? SFX.mark() : SFX.unmark();
+  if (S.lazy) {
+    S.peelUsed = true;
+    if (!S.ownsPeel && !S.ownsPlus) toast(`<strong>Easy peel free trial:</strong> ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left, counting this one.`);
+  }
+});
+syncLazy();
+
+function flashCell(y, x) {
+  const b = cells[y * S.puzzle.n + x];
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+
+let activeHint = null;
+// Hints are glasses of lemon-aid, kept in a jug that holds JUG glasses. Juice beyond that turns into points.
+const JUG = 5;
+function addJuice(n) {
+  const added = Math.max(0, Math.min(n, JUG - S.hintsLeft)), overflow = n - added;
+  S.hintsLeft += added;
+  if (overflow) addScore(50 * overflow);
+  syncHintCount(); save();
+  return { added, overflow };
+}
+const glasses = (n) => `${n} glass${n === 1 ? '' : 'es'} of lemon-aid`;
+function syncHintCount() {
+  $('#hintNum').textContent = S.hintsLeft;
+  $('#hintBtn').setAttribute('aria-label', `Hint, ${glasses(S.hintsLeft)} left`);
+  const j = $('#dJug'); if (j) j.textContent = S.hintsLeft;
+}
+function clearHint() {
+  activeHint = null;
+  $('#hintbar').hidden = true; $('.bar').style.visibility = '';
+  if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
+  cells.forEach((c) => c.classList.remove('hl', 'zone'));
+}
+// On short screens the card can reach the board's bottom row: lift the board just enough to keep it clear.
+function liftBoard() {
+  board.style.marginBottom = '';
+  const over = board.getBoundingClientRect().bottom + 6 - $('#hintbar').getBoundingClientRect().top;
+  if (over > 0) board.style.marginBottom = Math.ceil(over) * 2 + 'px'; // the board is centred, so 2px of margin lifts it 1px
+  fitAll();
+}
+function showHint() {
+  const h = findHint(S.puzzle, S.marks, S.lazy);
+  activeHint = h; S.hints++;
+  cells.forEach((c) => c.classList.remove('hl', 'zone'));
+  h.zone.forEach((k) => cells[k].classList.add('zone'));
+  h.targets.forEach((k) => { cells[k].classList.remove('zone'); cells[k].classList.add('hl'); });
+  $('#hintText').innerHTML = h.text;
+  $('#hintDo').textContent = h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
+  if (h.apply.type === 'cross' && h.apply.cells.length === 1) $('#hintDo').textContent = 'Cross it';
+  $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false;
+  liftBoard();
+  SFX.turn();
+}
+$('#hintBtn').addEventListener('click', () => {
+  if (S.phase !== 'puzzle') return;
+  if (activeHint) return; // the current hint is still on screen
+  if (S.hintsLeft > 0) { S.hintsLeft--; save(); syncHintCount(); showHint(); return; }
+  overlay('Out of lemon-aid',
+    '<p>Your jug is empty. Squeeze lemon-aid out of a short ad, or press out up to 5 for free in the squeeze round after each puzzle.</p>',
+    [[S.ownsPlus ? 'Pour a glass (Unlimited)' : 'Watch a short ad for lemon-aid', () => playAd((secs) => {
+      const extra = S.ownsPlus ? 0 : glassesForAd(secs) - 1; // one glass is drunk now, the rest go in the jug
+      if (extra) addJuice(extra);
+      showHint();
+      if (extra) $('#hintText').insertAdjacentHTML('afterbegin', `<b>Long ad, so ${extra + 1} glasses:</b> one now, ${extra} in your jug. `);
+    }, 'Drink your lemon-aid'), true, '', 'glass'],
+     ...(S.ownsPlus ? [] : [[UNLIMITED, () => buy('plus'), false, 'offer', 'logo']]),
+     ['Not now', null]], '', true);
+});
+
+/* Simulated rewarded ad (our own 5-second house ad). Real ads run 5 to 30 s, set by the advertiser:
+   ads longer than 15 s pay 2 glasses instead of 1. */
+// The Lemon Unlimited offer: name and tagline on the left, price on the right.
+const UNLIMITED = { html: '<span class="ol">Lemon Unlimited<small>Never run dry</small></span><span class="pr">Free<small>beta</small></span>' };
+const glassesForAd = (secs) => (secs > 15 ? 2 : 1);
+const AD_COPY = [
+  ['Life gave you lemons?', 'Crown them. Lemon Unlimited has no ads and endless lemon-aid.'],
+  ['Zero ads. All zest.', 'Go Lemon Unlimited once and every puzzle stays pulp-free.'],
+  ['Squeeze more out of every puzzle', 'Lemon Unlimited means endless lemon-aid and nothing between you and the next grid.'],
+];
+let adCount = 0;
+function playAd(onReward, label = 'Collect your lemon-aid') {
+  if (S.ownsPlus) { onReward && onReward(0); return; } // Lemon Unlimited: no ads
+  const ad = $('#ad'), btn = $('#adDone'), arc = $('#adArc'), sec = $('#adSec');
+  const [t, l] = AD_COPY[adCount++ % AD_COPY.length];
+  $('#adTitle').textContent = t; $('#adLine').textContent = l;
+  btn.disabled = true; btn.textContent = `${label} in 5…`;
+  ad.hidden = false; S.adPlaying = true;
+  const t0 = performance.now(), DUR = S.adMs || 5000; // S.adMs lets tests simulate a longer ad
+  const tick = (now) => {
+    const left = Math.max(0, DUR - (now - t0));
+    arc.setAttribute('stroke-dashoffset', String(106.8 * (1 - left / DUR)));
+    sec.textContent = Math.ceil(left / 1000);
+    if (left > 0) { btn.textContent = `${label} in ${Math.ceil(left / 1000)}…`; requestAnimationFrame(tick); }
+    else { btn.disabled = false; btn.textContent = label; sec.textContent = '✓'; btn.focus({ preventScroll: true }); SFX.squeeze(); }
+  };
+  requestAnimationFrame(tick);
+  btn.onclick = () => { if (btn.disabled) return; ad.hidden = true; S.adPlaying = false; S.adsWatched = (S.adsWatched || 0) + 1; onReward && onReward(DUR / 1000); };
+}
+$('#hintOk').addEventListener('click', clearHint);
+$('#hintDo').addEventListener('click', () => {
+  const h = activeHint; if (!h || S.phase !== 'puzzle') return;
+  const n = S.puzzle.n; snap();
+  h.apply.cells.forEach((k) => { const y = Math.floor(k / n), x = k % n; S.marks[y][x] = h.apply.type === 'cross' ? 2 : h.apply.type === 'lemon' ? 1 : 0; });
+  clearHint();
+  const ev = renderBoard();
+  h.apply.cells.forEach((k) => flashCell(Math.floor(k / n), k % n));
+  h.apply.type === 'lemon' ? SFX.place() : SFX.mark();
+  if (ev.solved) puzzleSolved();
+});
+syncHintCount();
+$('#clearBtn').addEventListener('click', () => {
+  if (S.phase !== 'puzzle') return;
+  if (!S.marks.flat().some((v) => v)) return;
+  clearHint(); snap(); S.marks = S.marks.map((r) => r.map(() => 0)); renderBoard(); SFX.unmark();
+});
+$('#undoBtn').addEventListener('click', undo);
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z' && S.phase === 'puzzle' && $('#overlay').hidden) { e.preventDefault(); undo(); }
+});
+
+function puzzleSolved() {
+  S.phase = 'solved';
+  const n = S.puzzle.n, done = S.level;
+  if (S.peelUsed && !S.ownsPeel && !S.ownsPlus && S.peelTrial > 0) S.peelTrial--;
+  const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
+  const speed = Math.max(0, Math.round((par - secs) / par * n * 20));
+  const pts = n * 40 + S.level * 20 + speed;
+  addScore(pts);
+  // Stats per grid size, and the skill rating (a moving average of par / time, less for each hint).
+  const st = S.stats[n] || (S.stats[n] = { solved: 0, best: 0, recent: [], clean: 0 });
+  const newBest = !st.best || S.elapsed < st.best;
+  const prevBest = st.best;
+  st.solved++; if (!S.hints) st.clean++;
+  if (newBest) st.best = Math.round(S.elapsed);
+  st.recent = st.recent.concat(Math.round(S.elapsed)).slice(-10);
+  const perf = Math.max(0.4, Math.min(1.75, par / secs)) * Math.pow(0.8, S.hints);
+  S.skill = Math.round((S.skill * 0.75 + perf * 0.25) * 1000) / 1000;
+  S.skillHist = S.skillHist.concat(S.skill).slice(-30);
+  const timeLine = `<p>Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` <span class="newbest">New best for ${n} × ${n}!</span>` : ` <span class="newbest">First ${n} × ${n} solved!</span>`) : ` · best ${fmtTime(st.best)}`}</p>`;
+  S.level++; save(); hud();
+  board.classList.add('solved');
+  cells.forEach((c, i) => { c.style.animationDelay = `${((i % n) + Math.floor(i / n)) * 35}ms`; });
+  SFX.solve(); buzz([20, 50, 20, 50, 40]);
+  const k = seededRowsFor(done, n), next = sizeFor(S.level);
+  const cheers = ['Zest in show!', 'Pith perfect!', 'You\'re the zest!', 'Lemon-credible!', 'Squeeze the day!', 'Main squeeze!', 'Citrus-ly good!', 'Sublime!', 'Simply the zest!'];
+  const showSolved = () => overlay(`Level ${done}: ${cheers[(done - 1) % cheers.length]}`,
+    `${timeLine}<p>+${pts} points${speed ? ` (incl. ${speed} speed bonus)` : ''}${S.hints ? `, ${S.hints} hint${S.hints > 1 ? 's' : ''} used` : ''}. Next up: a ${next} × ${next} grid.</p>`,
+    // Next puzzle always comes first; the squeeze lights up when the jug is empty.
+    [['Next puzzle', newPuzzle, true],
+     [S.hintsLeft >= JUG ? 'Squeeze for points (jug full)' : `Squeeze for lemon-aid (jug ${S.hintsLeft}/${JUG})`, startDrop, false, S.hintsLeft === 0 ? 'hot' : '', 'glass']],
+    `<b>Bonus squeeze round</b> (optional): your bottom ${k === 1 ? 'row drops' : `${k} rows drop`} into a crate, leaving a lemon hole where ${k === 1 ? 'its lemon' : 'each lemon'} sat. Squeeze a block into a lemon hole and it presses out a glass of lemon-aid for your jug (it holds ${JUG}). No way to lose. <button class="linkbtn" data-go="progress">Your progress</button> · <button class="linkbtn" data-go="menu">Menu</button>`, null, 'solved');
+  S.reopen = showSolved;
+  setTimeout(showSolved, 900);
+}
+
+/* ---------- Drop phase ---------- */
+const well = $('#well'), wctx = well.getContext('2d');
+const nextC = $('#next'), nctx = nextC.getContext('2d');
+let cellPx = 24, dpr = 1, acc = 0, lastT = 0;
+
+function takePiece() {
+  const d = S.drop;
+  if (!d.bag.length) d.bag = shuffle([...Array(PIECES.length).keys()], Math.random);
+  return d.bag.pop();
+}
+
+function startDrop() {
+  const p = S.puzzle, W = p.n, H = p.n + 6;
+  const k = seededRowsFor(S.level - 1, p.n);
+  S.drop = { W, H, grid: seedRows(p, k, W, H), holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2, bag: [], piece: null, next: 0 };
+  S.drop.next = takePiece();
+  S.phase = 'drop';
+  syncDropHud();
+  show('drop'); spawn();
+}
+function syncDropHud() {
+  const d = S.drop;
+  $('#dSq').textContent = d.squeezed; $('#dHoles').textContent = d.holes; $('#dLeft').textContent = d.left; $('#dJug').textContent = S.hintsLeft;
+}
+
+function spawn() {
+  const d = S.drop, idx = d.next;
+  d.next = takePiece();
+  const m = PIECES[idx].map((r) => r.slice());
+  const mid = Math.floor((d.W - m[0].length) / 2);
+  // Start in the middle; if the middle is piled up, start in any column that still has room.
+  const xs = [...Array(d.W - m[0].length + 1).keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  const x = xs.find((cx) => !collide(d.grid, m, cx, 0));
+  d.piece = { m, x: x == null ? mid : x, y: 0, c: (idx % COLORS.length) + 1 };
+  drawNext();
+  if (x == null) { d.piece = null; return endSqueeze('full'); }
+  draw();
+}
+
+function act(a) {
+  if (S.phase !== 'drop' || !S.drop || !S.drop.piece) return;
+  const d = S.drop, p = d.piece;
+  if (a === 'left' || a === 'right') {
+    const dx = a === 'left' ? -1 : 1;
+    if (!collide(d.grid, p.m, p.x + dx, p.y)) { p.x += dx; SFX.move(); }
+  } else if (a === 'rotate') {
+    const m = rotateCW(p.m);
+    for (const k of [0, -1, 1, -2, 2]) {
+      if (!collide(d.grid, m, p.x + k, p.y)) { p.m = m; p.x += k; SFX.turn(); break; }
+    }
+  } else if (a === 'soft') {
+    if (!collide(d.grid, p.m, p.x, p.y + 1)) p.y++;
+  } else if (a === 'hard') {
+    while (!collide(d.grid, p.m, p.x, p.y + 1)) p.y++;
+    lock(); return;
+  }
+  draw();
+}
+
+// A piece that can't move down any further locks in place (the next one comes up).
+function settle() {
+  const d = S.drop;
+  if (S.phase !== 'drop' || !d || !d.piece) return;
+  if (collide(d.grid, d.piece.m, d.piece.x, d.piece.y + 1)) lock();
+}
+function lock() {
+  const d = S.drop, p = d.piece;
+  let squeezed = 0, above = false;
+  for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m[y].length; x++) {
+    if (!p.m[y][x]) continue;
+    const gy = p.y + y, gx = p.x + x;
+    if (gy < 0) { above = true; continue; }
+    if (d.grid[gy][gx] === -1) squeezed++;
+    d.grid[gy][gx] = p.c;
+  }
+  d.piece = null; d.left--;
+  const res = clearFull(d.grid);
+  d.grid = res.grid;
+  if (squeezed) { d.squeezed += squeezed; const r = addJuice(squeezed); d.juice += r.added; d.overflow += r.overflow; addScore(25 * squeezed); SFX.squeeze(); buzz(30); }
+  if (res.cleared) { d.lines += res.cleared; addScore(LINE_POINTS[Math.min(res.cleared, 4)]); SFX.line(res.cleared); buzz(res.cleared > 1 ? [30, 30, 60] : 35); }
+  else if (!squeezed) { SFX.lock(); buzz(8); }
+  save(); syncDropHud();
+  if (above) return endSqueeze('full');
+  if (d.squeezed >= d.holes) { draw(); return endSqueeze('all'); }
+  if (d.left <= 0) { draw(); return endSqueeze('out'); }
+  spawn();
+}
+
+function endSqueeze(why) {
+  if (S.phase !== 'drop') return;
+  S.phase = 'squeezed'; draw();
+  const d = S.drop;
+  why === 'all' ? SFX.level() : SFX.solve();
+  const head = why === 'all' ? 'Fresh squeezed!' : why === 'full' ? 'Pulp friction: the crate is full' : why === 'stop' ? 'When life gives you lemons…' : 'Juiced out: no blocks left';
+  const showEnd = () => overlay(head,
+    `<p>You squeezed blocks into ${d.squeezed} of ${d.holes} lemon holes${d.lines ? ` and cleared ${d.lines} line${d.lines > 1 ? 's' : ''}` : ''}.</p>
+     <p>That pressed out ${glasses(d.squeezed)}${d.overflow ? `. Your jug was full, so ${d.overflow} became ${50 * d.overflow} points` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
+    d.squeezed > 0 && S.hintsLeft < JUG
+      ? [[S.ownsPlus ? 'Double your squeeze (Unlimited)' : 'Double your squeeze (short ad)', doubleSqueeze, true], ['Next puzzle', newPuzzle]]
+      : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
+  S.reopen = showEnd;
+  setTimeout(showEnd, why === 'stop' ? 0 : 400);
+}
+// Watch an ad to press out the same amount again (still capped by the jug).
+function doubleSqueeze() {
+  const d = S.drop;
+  playAd(() => {
+    const r = addJuice(d.squeezed);
+    SFX.level();
+    const showDouble = () => overlay('Double squeezed!',
+      `<p>+${glasses(r.added)}${r.overflow ? ` and ${50 * r.overflow} points for what didn't fit` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
+      [['Next puzzle', newPuzzle, true]], '', null, 'solved');
+    S.reopen = showDouble; showDouble();
+  }, 'Double it');
+}
+$('#endSqueeze').addEventListener('click', () => endSqueeze('stop'));
+
+/* Drawing */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function block(ctx, x, y, s, color, alpha = 1) {
+  const pad = Math.max(1, s * 0.06), r = s * 0.22;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color; roundRect(ctx, x + pad, y + pad, s - 2 * pad, s - 2 * pad, r); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.32)'; roundRect(ctx, x + pad * 2.2, y + pad * 2.2, s - pad * 4.4, s * 0.22, r * 0.6); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; roundRect(ctx, x + pad, y + s * 0.72, s - 2 * pad, s * 0.28 - pad, r * 0.7); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function lemonGlyph(ctx, cx, cy, s, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.rotate(-0.5);
+  ctx.fillStyle = '#ffd83d'; ctx.strokeStyle = '#6b4e00'; ctx.lineWidth = Math.max(1, s * 0.05);
+  ctx.beginPath(); ctx.ellipse(0, 0, s * 0.34, s * 0.25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(s * 0.36, 0, s * 0.06, s * 0.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function draw() {
+  const d = S.drop; if (!d) return;
+  const s = cellPx, W = d.W, H = d.H;
+  wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  wctx.fillStyle = '#0c2219'; wctx.fillRect(0, 0, W * s, H * s);
+  wctx.fillStyle = 'rgba(169,201,182,.10)';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { wctx.beginPath(); wctx.arc(x * s + s / 2, y * s + s / 2, Math.max(1, s * 0.05), 0, 7); wctx.fill(); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = d.grid[y][x];
+    if (v > 0) block(wctx, x * s, y * s, s, COLORS[v - 1]);
+    else if (v === -1) {
+      wctx.strokeStyle = 'rgba(255,216,61,.55)'; wctx.lineWidth = 2; wctx.setLineDash([4, 3]);
+      roundRect(wctx, x * s + 3, y * s + 3, s - 6, s - 6, s * 0.2); wctx.stroke(); wctx.setLineDash([]);
+      lemonGlyph(wctx, x * s + s / 2, y * s + s / 2, s, 0.9);
+    }
+  }
+  const p = d.piece;
+  if (p) {
+    let gy = p.y; while (!collide(d.grid, p.m, p.x, gy + 1)) gy++;
+    for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m[y].length; x++) {
+      if (!p.m[y][x]) continue;
+      if (gy !== p.y) {
+        wctx.strokeStyle = 'rgba(255,248,220,.38)'; wctx.lineWidth = 2;
+        roundRect(wctx, (p.x + x) * s + 3, (gy + y) * s + 3, s - 6, s - 6, s * 0.2); wctx.stroke();
+      }
+      if (p.y + y >= 0) block(wctx, (p.x + x) * s, (p.y + y) * s, s, COLORS[p.c - 1]);
+    }
+  }
+}
+function drawNext() {
+  const d = S.drop; if (!d) return;
+  const m = PIECES[d.next], s = 9, cw = 56, ch = 40, r = window.devicePixelRatio || 1;
+  nextC.width = cw * r; nextC.height = ch * r;
+  nctx.setTransform(r, 0, 0, r, 0, 0); nctx.clearRect(0, 0, cw, ch);
+  const ox = (cw - m[0].length * s) / 2, oy = (ch - m.length * s) / 2;
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x]) block(nctx, ox + x * s, oy + y * s, s, COLORS[(d.next % COLORS.length)]);
+}
+
+function fitAll() {
+  if (!$('#puzzleView').hidden && S.puzzle) {
+    const f = $('#pfit'), n = S.puzzle.n;
+    // Whole-pixel squares (board = n x a whole number), so pattern lines land on exact pixels.
+    let cell = Math.floor(Math.min(f.clientWidth, f.clientHeight) / n);
+    if (cell > 0) {
+      const size = cell * n; board.style.width = board.style.height = size + 'px';
+      // Three 2px lines, equally spaced and centred in the square's content box (after the 3px padding).
+      const c = cell - 6, gap = Math.round(c / 4), l1 = Math.round((c - 2 * gap - 2) / 2);
+      board.style.setProperty('--l1', l1 + 'px'); board.style.setProperty('--l2', l1 + gap + 'px'); board.style.setProperty('--l3', l1 + 2 * gap + 'px');
+      // Nudge the board onto whole device pixels, so every line renders equally sharp.
+      board.style.translate = '0 0';
+      const r = board.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      const fx = (r.x * d) % 1, fy = (r.y * d) % 1;
+      board.style.translate = `${-(fx > 0.5 ? fx - 1 : fx) / d}px ${-(fy > 0.5 ? fy - 1 : fy) / d}px`;
+    }
+  }
+  if (!$('#dropView').hidden && S.drop) {
+    const f = $('#dfit');
+    cellPx = Math.max(10, Math.floor(Math.min(f.clientWidth / S.drop.W, f.clientHeight / S.drop.H)));
+    dpr = window.devicePixelRatio || 1;
+    well.style.width = S.drop.W * cellPx + 'px'; well.style.height = S.drop.H * cellPx + 'px';
+    well.width = S.drop.W * cellPx * dpr; well.height = S.drop.H * cellPx * dpr;
+    draw();
+  }
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(fitAll); ro.observe($('#pfit')); ro.observe($('#dfit')); }
+window.addEventListener('resize', fitAll);
+
+/* Touch on the crate: tap = turn, drag = move, flick down = drop */
+let g = null;
+well.addEventListener('pointerdown', (e) => {
+  g = { x: e.clientX, y: e.clientY, t: performance.now(), mx: 0, my: 0, moved: false };
+  try { well.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+});
+well.addEventListener('pointermove', (e) => {
+  if (!g || S.phase !== 'drop') return;
+  const step = cellPx * 0.9;
+  const tx = Math.trunc((e.clientX - g.x) / step), ty = Math.trunc((e.clientY - g.y) / step);
+  while (g.mx < tx) { act('right'); g.mx++; g.moved = true; }
+  while (g.mx > tx) { act('left'); g.mx--; g.moved = true; }
+  while (g.my < ty) { act('soft'); g.my++; g.moved = true; }
+});
+well.addEventListener('pointerup', (e) => {
+  if (!g) return;
+  const dt = performance.now() - g.t, dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.moved && dt < 350 && Math.abs(dx) < 12 && Math.abs(dy) < 12) act('rotate');
+  else if (dy > cellPx * 2 && dt < 260 && Math.abs(dy) > Math.abs(dx) * 1.5) act('hard');
+  else if (g.moved) settle(); // dragged into place and let go: lock it if it rests on something
+  g = null;
+});
+well.addEventListener('pointercancel', () => { g = null; });
+
+/* Buttons: hold left/right/down to repeat */
+document.querySelectorAll('.pad button').forEach((b) => {
+  const a = b.dataset.act, repeat = a === 'left' || a === 'right' || a === 'soft';
+  let t1 = null, t2 = null;
+  const stop = (e) => { const was = b.classList.contains('held'); clearTimeout(t1); clearInterval(t2); t1 = t2 = null; b.classList.remove('held');
+    if (a === 'soft' && was && e && e.type === 'pointerup') settle(); };
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); act(a); b.classList.add('held');
+    if (repeat) t1 = setTimeout(() => { t2 = setInterval(() => act(a), a === 'soft' ? 45 : 70); }, 190);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, stop));
+  b.addEventListener('click', (e) => { if (e.detail === 0) act(a); }); // keyboard activation
+});
+document.addEventListener('keydown', (e) => {
+  if (S.phase !== 'drop' || !$('#overlay').hidden) return;
+  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', ArrowDown: 'soft', ' ': 'hard' };
+  if (map[e.key]) { e.preventDefault(); act(map[e.key]); }
+});
+
+/* Menu */
+$('#menuBtn').addEventListener('click', () => {
+  if (!$('#overlay').hidden && S.ovKind === 'menu') { closeOverlay(); resume(); return; }
+  if (!$('#overlay').hidden && S.ovKind !== 'solved' && !S.ovDismiss) return; // a choice is pending (intro, paywall result)
+  openMenu();
+});
+function openMenu() {
+  overlay('Lemon Queens',
+    `<div class="welcome"><svg aria-hidden="true"><use href="#logo"/></svg><span>Level ${S.level} · Score ${S.score} · Best ${S.best}</span></div>
+     <p class="dim">${S.ownsPlus ? 'Lemon Unlimited: unlocked.' : S.ownsPeel ? 'Easy peel: unlocked.' : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>
+     <p class="dim">Your level and score are saved in this browser.</p>`,
+    [['Back to the game', null, true],
+     ['Your progress', showProgress],
+     ['How to play', () => showIntro()],
+     [S.muted ? 'Turn sound on' : 'Turn sound off', () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); }],
+     [S.cb ? 'Colour-blind patterns: on' : 'Colour-blind patterns: off', () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); }],
+     ...(S.ownsPlus ? [] : [['Lemon Unlimited · free in the beta', () => buy('plus')]]),
+     ['Privacy & legal', showLegal],
+     ['Restart from level 1', confirmRestart],
+     ['Reset beta unlocks', () => { S.ownsPeel = S.ownsPlus = false; S.peelTrial = 2; save(); }]], '', true, 'menu');
+}
+// Publisher details for the legal notice (Belgian Code of Economic Law, art. XII.6).
+// The registered address is left out during the private family beta; add it before any public or paid release.
+const PUBLISHER = { name: 'Texelerate', address: '', ebn: 'BE 1045.333.564', email: 'info@txlr8.be' };
+function showLegal() {
+  const P = PUBLISHER;
+  overlay('Privacy & legal', `<div class="legal">
+    <h3>Who makes this</h3>
+    <p>Lemon Queens is published by ${P.name}${P.address ? ', ' + P.address : ''}, enterprise and VAT number ${P.ebn}. Contact: ${P.email}.</p>
+    <h3>Your privacy</h3>
+    <p>The game has no accounts, no tracking and no analytics. Your level, times, settings and unlocks are kept only on this device, in your browser's storage, and never sent to us. Clearing your browser data or "Restart from level 1" erases them.</p>
+    <p>The website host (GitHub Pages) may log your IP address for security, as any web server does. Ads in this beta are our own sample, so no ad network sees you.</p>
+    <p>Under the GDPR you can ask us anything about your data at the address above, and complain to the Belgian Data Protection Authority (dataprotectionauthority.be).</p>
+    <h3>Beta</h3>
+    <p>This is a test version for family and friends. Nothing is charged, and things may change or reset.</p>
+    <p class="dim">© 2026 ${P.name}. All rights reserved.</p></div>`,
+    [['Back', openMenu, true]], '', openMenu);
+}
+function sparkline(vals) {
+  if (vals.length < 2) return '<p class="dim">Your skill trend appears after two solved puzzles.</p>';
+  const lo = Math.min(0.5, ...vals), hi = Math.max(1.5, ...vals), W = 300, H = 56;
+  const X = (i) => 4 + i * (W - 8) / (vals.length - 1), Y = (v) => H - 6 - (v - lo) / (hi - lo) * (H - 12);
+  const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Skill trend over your last ${vals.length} puzzles">
+    <line x1="0" x2="${W}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}" stroke="rgba(255,248,220,.25)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts}" fill="none" stroke="#ffd83d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function showProgress() {
+  const sizes = Object.keys(S.stats).map(Number).sort((a, b) => a - b);
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const rows = sizes.map((n) => { const st = S.stats[n];
+    return `<tr><td>${n} × ${n}</td><td>${st.solved}</td><td>${fmtTime(st.best)}</td><td>${fmtTime(avg(st.recent))}</td><td>${st.clean}</td></tr>`; }).join('');
+  overlay('Your progress',
+    `<p>Puzzle level: <b>${skillName(S.skill)}</b>. Puzzles get harder as you solve faster with fewer hints, and gentler if you slow down.</p>
+     ${sparkline(S.skillHist)}
+     ${rows ? `<table class="stats-table"><thead><tr><th>Grid</th><th>Solved</th><th>Best</th><th>Recent</th><th>No hints</th></tr></thead><tbody>${rows}</tbody></table>
+     <p class="dim">Recent = average of your last 10 times on that grid.</p>` : '<p class="dim">Solve a puzzle to start your stats.</p>'}`,
+    [['Back to the game', null, true]], '', true, 'progress');
+}
+function confirmRestart() {
+  overlay('Start fresh-squeezed from level 1?', '<p>Your score goes back to 0. Your best score stays.</p>',
+    [['Yes, restart', () => { S.level = 1; S.score = 0; save(); newPuzzle(); }, true], ['Cancel', null]], '', true);
+}
+
+/* Touch taps on the puzzle bar and header fire on finger-up. Chrome can drop the click of the
+   first tap after a swipe on the board, so we don't wait for it (and swallow it if it does come). */
+let tapDown = null, swallow = null;
+document.addEventListener('pointerdown', (e) => { tapDown = e.pointerType === 'touch' ? e.target.closest('.bar .btn, .hintbar .btn, header .iconbtn') : null; }, true);
+document.addEventListener('pointerup', (e) => {
+  const b = e.pointerType === 'touch' && e.target.closest('.bar .btn, .hintbar .btn, header .iconbtn');
+  if (b && b === tapDown) { swallow = { b, until: performance.now() + 600 }; b.click(); }
+  tapDown = null;
+}, true);
+document.addEventListener('click', (e) => {
+  // The tap's own click may land on whatever just opened under the finger (e.g. a card's backdrop): swallow it too.
+  if (e.isTrusted && swallow && performance.now() < swallow.until) { e.stopPropagation(); e.preventDefault(); swallow = null; }
+}, true);
+
+/* Test hook (read-only helpers) */
+window.LQ = { S, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+
+hud();
+newPuzzle();
+if (!S.seenIntro) showIntro();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</html>
