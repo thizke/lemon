@@ -1,0 +1,32 @@
+# Sends the game to txlr8.be/lemon (OVH) on every push to main.
+# Needs three repository secrets: OVH_FTP_SERVER, OVH_FTP_USER, OVH_FTP_PASSWORD.
+name: Deploy to txlr8.be/lemon
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: s
+        env:
+          SERVER: ${{ secrets.OVH_FTP_SERVER }}
+        run: if [ -n "$SERVER" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::warning::OVH FTP secrets not set yet, skipping deploy"; fi
+      - name: Upload over FTPS
+        if: steps.s.outputs.ok == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.OVH_FTP_SERVER }}
+          username: ${{ secrets.OVH_FTP_USER }}
+          password: ${{ secrets.OVH_FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: /www/lemon/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            src/**
+            README.md
