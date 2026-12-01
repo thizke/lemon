@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect only the site files
+        run: mkdir _site && cp -r index.html manifest.webmanifest sw.js fonts icons _site/
       - name: Upload over SFTP
         env:
           SERVER: ${{ secrets.OVH_FTP_SERVER }}
@@ -19,4 +23,4 @@ jobs:
         run: |
           if [ -z "$SERVER" ]; then echo "::warning::OVH FTP secrets not set, skipping deploy"; exit 0; fi
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER,$FTP_PASS" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; mkdir -p www/lemon; mirror --reverse --verbose --exclude-glob .git* --exclude-glob .github/ --exclude-glob src/ --exclude-glob README.md ./ www/lemon/; bye" "sftp://$SERVER"
+          lftp -u "$FTP_USER,$FTP_PASS" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; mkdir -p www/lemon; rm -rf www/lemon/.git www/lemon/.nojekyll; mirror --reverse --verbose _site/ www/lemon/; bye" "sftp://$SERVER"
