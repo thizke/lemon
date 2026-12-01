@@ -23,4 +23,4 @@ jobs:
         run: |
           if [ -z "$SERVER" ]; then echo "::warning::OVH FTP secrets not set, skipping deploy"; exit 0; fi
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER,$FTP_PASS" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; mkdir -p -f www/lemon; rm -rf www/lemon/.git www/lemon/.nojekyll; mirror --reverse --verbose _site/ www/lemon/; mv www/.htaccess www/.htaccess.orig-2026-11-26; put ovh-root/.htaccess -o www/.htaccess; cls -a -1 www/lemon/; cls -a -l www/; bye" "sftp://$SERVER"
+          lftp -u "$FTP_USER,$FTP_PASS" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; mkdir -p -f www/lemon; rm -rf www/lemon/.git www/lemon/.nojekyll; mirror --reverse --verbose _site/ www/lemon/; put ovh-root/.htaccess -o www/.htaccess; cls -a -1 www/lemon/; bye" "sftp://$SERVER"
