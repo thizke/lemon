@@ -1,0 +1,4 @@
+RewriteEngine On
+# Everything except the game keeps going to texelerate.be
+RewriteCond %{REQUEST_URI} !^/lemon(/|$)
+RewriteRule ^(.*)$ https://texelerate.be/$1 [R=301,L]
