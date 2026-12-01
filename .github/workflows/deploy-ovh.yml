@@ -1,5 +1,6 @@
-# Sends the game to txlr8.be/lemon (OVH) on every push to main.
+# Sends the game to txlr8.be/lemon (OVH) on every push to main, over SFTP (encrypted).
 # Needs three repository secrets: OVH_FTP_SERVER, OVH_FTP_USER, OVH_FTP_PASSWORD.
+# OVH refuses FTPS ("500 This security scheme is not implemented"), so SFTP is the encrypted option.
 name: Deploy to txlr8.be/lemon
 on:
   push:
@@ -10,23 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check secrets
-        id: s
+      - name: Upload over SFTP
         env:
           SERVER: ${{ secrets.OVH_FTP_SERVER }}
-        run: if [ -n "$SERVER" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::warning::OVH FTP secrets not set yet, skipping deploy"; fi
-      - name: Upload over FTPS
-        if: steps.s.outputs.ok == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.OVH_FTP_SERVER }}
-          username: ${{ secrets.OVH_FTP_USER }}
-          password: ${{ secrets.OVH_FTP_PASSWORD }}
-          protocol: ftps
-          server-dir: /www/lemon/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            src/**
-            README.md
+          FTP_USER: ${{ secrets.OVH_FTP_USER }}
+          FTP_PASS: ${{ secrets.OVH_FTP_PASSWORD }}
+        run: |
+          if [ -z "$SERVER" ]; then echo "::warning::OVH FTP secrets not set, skipping deploy"; exit 0; fi
+          sudo apt-get install -y -qq lftp > /dev/null
+          lftp -u "$FTP_USER,$FTP_PASS" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; mkdir -p www/lemon; mirror --reverse --verbose --exclude-glob .git* --exclude-glob .github/ --exclude-glob src/ --exclude-glob README.md ./ www/lemon/; bye" "sftp://$SERVER"
