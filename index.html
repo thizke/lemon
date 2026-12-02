@@ -191,7 +191,11 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hintbar .btn.primary { background: var(--lemon); }
 .hintbar .btn .cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; background: rgba(0,0,0,.12); border-radius: 8px; padding: 1px 6px; }
 .trick { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; font-size: 13.5px; } .trick svg { flex: none; border-radius: 6px; } .trick > div > b { color: var(--lemon); } .trick span { color: var(--muted); } .trick span b { color: var(--cream, inherit); }
-.keymove { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px 12px; font-size: 14px; } .keymove b { color: var(--lemon); } .keymove span { color: var(--muted); }
+.winline { font-size: 15px; } .winline .pts { color: var(--lemon); font-weight: 700; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,.2); color: inherit; border: 0; border-radius: 999px; padding: 5px 12px 5px 6px; font: 600 14px var(--display); box-shadow: inset 0 0 0 1.5px var(--lemon); }
+.badge svg { width: 20px; height: 22px; } .badge small { color: var(--muted); font-family: inherit; font-weight: 600; }
+.badges .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .hintbar .btn .cost svg { width: 12px; height: 14px; }
 .cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
 .cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
@@ -350,7 +354,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   <header>
     <h1 class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Lemon <span>Queens</span></h1>
     <div class="stats">
-      <div class="stat"><b id="sLevel">1</b><small>Level</small></div>
+      <div class="stat"><b id="sLevel">1</b><small id="sLevelL">Level</small></div>
       <div class="stat time"><b id="sTime">0:00</b><small>Time</small></div>
     </div>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">
@@ -580,11 +584,11 @@ function techniqueOf(h) {
 }
 // Every puzzle must be solvable by reasoning (no lemon ever has to be given away).
 // Easy puzzles also avoid "what if" steps.
-function generate(n, seed, budgetMs = 600, allowWhatIf = true) {
+function generate(n, seed, budgetMs = 600, allowWhatIf = true, maxTries = 5000) {
   const r = rng(seed);
   const t0 = performance.now();
   let fallback = null, fallbackScore = Infinity;
-  for (let tries = 1; tries < 5000; tries++) {
+  for (let tries = 1; tries < maxTries; tries++) {
     const answer = randomAnswer(n, r);
     const reg = growRegions(n, answer, r);
     if (repair(reg, answer, r)) {
@@ -831,11 +835,11 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, peelAuto: saved.peelAuto || 0, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
-function hud() { $('#sLevel').textContent = S.level; $('#sTime').textContent = fmtTime(S.elapsed); }
+function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').textContent = d ? 'Daily' : S.level; $('#sLevelL').textContent = d ? 'Lemon' : 'Level'; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const sizeFor = (level) => [5, 5, 6, 6, 7, 7, 8, 8, 9][Math.min(level - 1, 8)];
 // Skill: 1.0 = solving at par time with no hints. Par times are first guesses, to tune with play data.
@@ -889,29 +893,38 @@ const GAME_KEY = 'lemon-queens-game';
 let lastSave = 0;
 function saveGame() {
   if (S.phase !== 'puzzle' || !S.puzzle) return;
-  const { n, reg, answer } = S.puzzle;
-  try { localStorage.setItem(GAME_KEY, JSON.stringify({ v: 1, level: S.level, puzzle: { n, reg, answer }, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) })); } catch (e) { /* storage blocked */ }
+  writeGame({ ...gameState(), stash: S.stash });
 }
+function gameState() {
+  const { n, reg, answer, daily } = S.puzzle;
+  return { v: 1, level: S.level, puzzle: { n, reg, answer, daily }, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
+}
+function writeGame(g) { try { localStorage.setItem(GAME_KEY, JSON.stringify(g)); } catch (e) { /* storage blocked */ } }
 function clearGame() { try { localStorage.removeItem(GAME_KEY); } catch (e) { /* storage blocked */ } }
 function loadGame() {
   try {
     const g = JSON.parse(localStorage.getItem(GAME_KEY) || 'null');
     if (!g || g.v !== 1 || g.level !== S.level || !g.puzzle || g.puzzle.n !== sizeFor(S.level)) return null;
-    if (!g.marks.flat().some((v) => v) && g.elapsed < 5000) return null; // nothing worth continuing
+    // A daily board from another day, or one already solved: go back to the level puzzle that was set aside.
+    if (g.puzzle.daily && (g.puzzle.daily !== dayKey() || S.daily.done[g.puzzle.daily])) return g.stash && g.stash.level === S.level ? g.stash : null;
+    if (!g.marks.flat().some((v) => v) && g.elapsed < 5000) return g.stash ? g : null; // nothing worth continuing
     return g;
   } catch (e) { return null; }
 }
 // On launch: offer to continue the saved puzzle, or start a fresh one.
 function resumeGame() {
   const g = loadGame(); if (!g) return false;
-  newPuzzle(g.puzzle);
-  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [] });
-  S.lastMove = S.elapsed; syncUndo(); syncHintCount(); renderBoard(); hud();
+  restoreGame(g);
   const n = g.puzzle.n, placed = g.marks.flat().filter((v) => v === 1).length;
   overlay('Welcome back!',
-    `<p>Your ${n} × ${n} is still fresh: <b>${placed} of ${n}</b> lemons placed, <b>${fmtTime(g.elapsed)}</b> on the clock.</p>`,
-    [['Continue your puzzle', null, true], ['Start a fresh one', () => { clearGame(); newPuzzle(); }]], '', true);
+    `<p>Your ${g.puzzle.daily ? 'daily lemon' : `${n} × ${n}`} is still fresh: <b>${placed} of ${n}</b> lemons placed, <b>${fmtTime(g.elapsed)}</b> on the clock.</p>`,
+    [['Continue your puzzle', null, true], g.puzzle.daily ? ['Back to your level', backToLevel] : ['Start a fresh one', () => { clearGame(); newPuzzle(); }]], '', true);
   return true;
+}
+function restoreGame(g) {
+  newPuzzle(g.puzzle);
+  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [], stash: g.stash || null });
+  S.lastMove = S.elapsed; syncUndo(); syncHintCount(); renderBoard(); hud();
 }
 
 /* ---------- Overlay ---------- */
@@ -938,9 +951,13 @@ function closeOverlay() { $('#overlay').hidden = true; S.ovKind = ''; }
 function resume() {
   if ($('#overlay').hidden && $('#ad').hidden && (S.phase === 'solved' || S.phase === 'squeezed') && S.reopen) S.reopen();
 }
+$('#ovBody').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-trick]'); if (!t) return;
+  showTrick(t.dataset.trick); // closing it brings the result card back (resume)
+});
 $('#ovFoot').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (!go) return;
-  closeOverlay(); go.dataset.go === 'progress' ? showProgress() : openMenu();
+  closeOverlay(); go.dataset.go === 'progress' ? showProgress() : go.dataset.go === 'daily' ? startDaily() : openMenu();
 });
 $('#overlay').addEventListener('click', (e) => {
   if (e.target !== e.currentTarget || !S.ovDismiss) return;
@@ -1078,13 +1095,25 @@ function teachCard(name, after) {
     `<div class="fig"><figure>${trickSVG(name)}</figure></div><p>${TRICKS[name].tip}</p><p class="dim">This puzzle needs it. All tricks live in the menu under Lemon tricks.</p>`,
     [['Try it', () => { if (!S.taught.includes(name)) { S.taught.push(name); save(); } after && after(); }, true]], '', true);
 }
+function showTrick(name) {
+  overlay(name, `${TRICKS[name] ? `<div class="fig"><figure>${trickSVG(name)}</figure></div><p>${TRICKS[name].tip}</p>` : ''}<p class="dim">Key move in ${S.badges[name] || 0} of your puzzles.</p>`,
+    [['Back', null, true]], '', true);
+}
+// The key move of a solved puzzle earns its badge (plain rule-outs don't count).
+function keyBadge() {
+  const tech = techniqueOf(grade(S.puzzle).key);
+  if (!tech || tech.name === 'Rule-outs') return '';
+  S.badges[tech.name] = (S.badges[tech.name] || 0) + 1;
+  const c = S.badges[tech.name];
+  return `<div class="badges"><span class="lbl">Key move</span><button class="badge" data-trick="${tech.name}"><svg aria-hidden="true"><use href="#logo"/></svg>${tech.name}${c > 1 ? ` <small>×${c}</small>` : ''}</button></div>`;
+}
 function maybeTeach() {
   const name = S.puzzle && S.puzzle.teach;
   if (name && !S.taught.includes(name) && S.phase === 'puzzle') teachCard(name);
 }
 function showTricks() {
   overlay('Lemon tricks', Object.keys(TRICKS).map((name) =>
-    `<div class="trick">${trickSVG(name, 72)}<div><b>${name}</b>${S.taught.includes(name) ? '' : ' <span class="dim">(not met yet)</span>'}<br><span>${TRICKS[name].tip}</span></div></div>`).join(''),
+    `<div class="trick">${trickSVG(name, 72)}<div><b>${name}</b>${S.badges[name] ? ` <span class="dim">· key move ×${S.badges[name]}</span>` : S.taught.includes(name) ? '' : ' <span class="dim">(not met yet)</span>'}<br><span>${TRICKS[name].tip}</span></div></div>`).join(''),
     [['Back', openMenu, true]], '', openMenu);
 }
 
@@ -1097,14 +1126,16 @@ function newPuzzle(saved) {
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
   const trick = !saved && TEACH_AT[S.level], taught = trick && pickTeaching(n, trick);
   if (taught) taught.teach = trick;
+  if (!saved) S.stash = null;
   S.puzzle = saved || taught || pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
+  const note = !saved && peelStart();
   if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
   S.peelUsed = S.lazy;
   buildBoard(); renderBoard(); show('puzzle'); hud();
-  if (!saved && S.seenIntro) maybeTeach();
+  if (!saved && S.seenIntro) note ? peelNote(maybeTeach) : maybeTeach();
 }
 
 function buildBoard() {
@@ -1226,8 +1257,23 @@ board.addEventListener('click', (e) => { // keyboard (Enter/Space) only; pointer
 
 const lazyBtn = $('#lazyBtn');
 function syncLazy() { lazyBtn.setAttribute('aria-pressed', String(S.lazy)); }
-// Easy peel: free for 2 puzzles, then a €0.99 unlock (or part of Plus). During the family beta every unlock is free.
-const peelOpen = () => S.ownsPeel || S.ownsPlus || S.peelTrial > 0 || S.peelPass;
+// Easy peel: free through the teaching levels (1-9), then 2 trial puzzles, then a €0.99 unlock (or part of Plus).
+// It starts switched on for levels 1-2, so new players focus on the rules. During the family beta every unlock is free.
+const PEEL_FREE_TO = 9;
+const peelFree = () => S.level <= PEEL_FREE_TO;
+const peelOpen = () => S.ownsPeel || S.ownsPlus || peelFree() || S.peelTrial > 0 || S.peelPass;
+const trialCounts = (lvl) => S.peelUsed && !S.ownsPeel && !S.ownsPlus && lvl > PEEL_FREE_TO && S.peelTrial > 0;
+// Level 1: switch it on once. Level 3: switch it off once, and say so (returns true when the note is due).
+function peelStart() {
+  if (S.peelAuto === 0 && S.level <= 2) { S.peelAuto = 1; S.lazy = true; save(); syncLazy(); }
+  else if (S.peelAuto === 1 && S.level >= 3) { S.peelAuto = 2; const was = S.lazy; S.lazy = false; save(); syncLazy(); return was || true; }
+  return false;
+}
+function peelNote(then) {
+  overlay('Peel it yourself?',
+    `<p>Easy peel was on for your first puzzles: every lemon you placed crossed out the squares it rules out.</p><p>It's off now, so you see the crosses for yourself. Tap <b>Easy peel</b> any time to switch it back on. It's free up to level ${PEEL_FREE_TO}.</p>`,
+    [['Got it', then, true]], '', false);
+}
 let toastTimer = null;
 function toast(html) {
   const r = $('#rules'); if (!r.dataset.orig) r.dataset.orig = r.innerHTML;
@@ -1236,7 +1282,7 @@ function toast(html) {
 }
 function peelPaywall() {
   overlay('Your free peel is up',
-    `<p>Easy peel crosses out every square a lemon rules out. You've tried it for free for 2 puzzles.</p>
+    `<p>Easy peel crosses out every square a lemon rules out. Your free puzzles with it are used up.</p>
      <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: unlimited lemon-aid, no ads, Easy peel included.</p>
      <p class="dim">Beta: both are free while we test. Later, Easy peel will be €0.99 and Lemon Unlimited €3.99.</p>`,
     [['Watch a short ad: peel this puzzle', () => playAd(() => { S.peelPass = true; S.lazy = true; save(); syncLazy(); renderBoard(); SFX.mark(); }, 'Start peeling'), true],
@@ -1255,7 +1301,8 @@ lazyBtn.addEventListener('click', () => {
   S.lazy = !S.lazy; save(); syncLazy(); if (S.puzzle) renderBoard(); S.lazy ? SFX.mark() : SFX.unmark();
   if (S.lazy) {
     S.peelUsed = true;
-    if (!S.ownsPeel && !S.ownsPlus) toast(`<strong>Easy peel free trial:</strong> ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left, counting this one.`);
+    if (!S.ownsPeel && !S.ownsPlus && peelFree()) toast(`<strong>Easy peel</strong> is free up to level ${PEEL_FREE_TO}.`);
+    else if (!S.ownsPeel && !S.ownsPlus) toast(`<strong>Easy peel free trial:</strong> ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left, counting this one.`);
   }
 });
 syncLazy();
@@ -1446,9 +1493,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 function puzzleSolved() {
+  if (S.puzzle.daily) return dailySolved();
   S.phase = 'solved'; clearGame();
   const n = S.puzzle.n, done = S.level;
-  if (S.peelUsed && !S.ownsPeel && !S.ownsPlus && S.peelTrial > 0) S.peelTrial--;
+  if (trialCounts(done)) S.peelTrial--;
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
   const speed = Math.max(0, Math.round((par - secs) / par * n * 20));
   const pts = n * 40 + S.level * 20 + speed;
@@ -1463,9 +1511,8 @@ function puzzleSolved() {
   const perf = Math.max(0.4, Math.min(1.75, par / secs)) * Math.pow(0.8, S.hints) * Math.pow(0.95, S.peeks);
   S.skill = Math.round((S.skill * 0.75 + perf * 0.25) * 1000) / 1000;
   S.skillHist = S.skillHist.concat(S.skill).slice(-30);
-  const timeLine = `<p>Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` <span class="newbest">New best for ${n} × ${n}!</span>` : ` <span class="newbest">First ${n} × ${n} solved!</span>`) : ` · best ${fmtTime(st.best)}`}</p>`;
-  const tech = techniqueOf(grade(S.puzzle).key);
-  const keyLine = tech ? `<p class="keymove">Key move: <b>${tech.name}</b>. <span>${tech.why.replace(/<\/?b>/g, '')}</span></p>` : '';
+  const timeLine = `<p class="winline">Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` · <span class="newbest">new best!</span>` : '') : ` · best ${fmtTime(st.best)}`} · <span class="pts">+${pts}</span></p>`;
+  const keyLine = keyBadge();
   S.level++; save(); hud();
   board.classList.add('solved');
   cells.forEach((c, i) => { c.style.animationDelay = `${((i % n) + Math.floor(i / n)) * 35}ms`; });
@@ -1473,13 +1520,89 @@ function puzzleSolved() {
   const k = seededRowsFor(done, n), next = sizeFor(S.level);
   const cheers = ['Zest in show!', 'Pith perfect!', 'You\'re the zest!', 'Lemon-credible!', 'Squeeze the day!', 'Main squeeze!', 'Citrus-ly good!', 'Sublime!', 'Simply the zest!'];
   const showSolved = () => overlay(`Level ${done}: ${cheers[(done - 1) % cheers.length]}`,
-    `${timeLine}${keyLine}<p>+${pts} points${speed ? ` (incl. ${speed} speed bonus)` : ''}${S.hints ? `, ${S.hints} hint${S.hints > 1 ? 's' : ''} used` : ''}. Next up: ${next === 8 ? 'an' : 'a'} ${next} × ${next} grid.</p>`,
+    `${timeLine}${keyLine}${next !== n ? `<p class="dim">Next up: ${next === 8 ? 'an' : 'a'} ${next} × ${next} grid.</p>` : ''}`,
     // Next puzzle always comes first; the squeeze lights up when the jug is empty.
     [['Next puzzle', newPuzzle, true],
      [S.hintsLeft >= JUG ? 'Squeeze for points (jug full)' : `Squeeze for lemon-aid (jug ${S.hintsLeft}/${JUG})`, startDrop, false, S.hintsLeft === 0 ? 'hot' : '', 'glass']],
-    `<b>Bonus squeeze round</b> (optional): your bottom ${k === 1 ? 'row drops' : `${k} rows drop`} into a crate, leaving a lemon hole where ${k === 1 ? 'its lemon' : 'each lemon'} sat. Squeeze a block into a lemon hole and it presses out a glass of lemon-aid for your jug (it holds ${JUG}). No way to lose. <button class="linkbtn" data-go="progress">Your progress</button> · <button class="linkbtn" data-go="menu">Menu</button>`, null, 'solved');
+    `<b>Bonus squeeze</b> (optional): fit a block into a lemon hole for a glass of lemon-aid. No way to lose.<br>${S.daily.done[dayKey()] ? '' : '<button class="linkbtn" data-go="daily">Daily lemon</button> · '}<button class="linkbtn" data-go="progress">Your progress</button> · <button class="linkbtn" data-go="menu">Menu</button>`, null, 'solved');
   S.reopen = showSolved;
   setTimeout(showSolved, 900);
+}
+
+/* ---------- Daily lemon ----------
+   One board a day per grid size, made from the date: everyone at the same grid size gets the same board,
+   with no server. Solving it doesn't change your level, score or skill; it keeps a daily streak. */
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayName = (k) => new Date(k + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function hashStr(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+// Deterministic: a fixed number of tries per seed (no time limit), so every device builds the same board.
+function dailyPuzzle(n, day) {
+  const seed = hashStr(`lemon-${day}-${n}`), batch = [];
+  // The middle one of 5 fair boards: not a giveaway, not a brick wall.
+  for (let i = 0; i < 400 && batch.length < 5; i++) {
+    const pz = generate(n, (seed + i * 7919) >>> 0, 1e9, n >= 7, 40);
+    if (pz && pz.unique && pz.grade && pz.grade.reveal === 0) batch.push(pz);
+  }
+  if (!batch.length) batch.push(generate(n, seed, 1e9, true, 2000));
+  batch.sort((a, b) => a.grade.score - b.grade.score);
+  return Object.assign(batch[Math.floor(batch.length / 2)], { daily: day });
+}
+function startDaily() {
+  const day = dayKey(), done = S.daily.done[day];
+  if (S.phase === 'drop' || S.phase === 'squeezed') return toast('Finish your squeeze first, then the daily lemon is waiting in the menu.');
+  if (S.puzzle && S.puzzle.daily === day && S.phase === 'puzzle') return closeOverlay();
+  if (done) return dailyCard(day, false);
+  const n = sizeFor(S.level);
+  overlay('Daily lemon',
+    `<p><b>A lemon a day keeps the boredom away.</b></p><p>${dayName(day)}: one ${n} × ${n} board, the same for everyone at your grid size. Your level and score stay as they are; it's all about the streak${S.daily.streak ? ` (now <b>${S.daily.streak}</b> day${S.daily.streak > 1 ? 's' : ''})` : ''}.</p>`,
+    [['Start', () => {
+      // A level puzzle in progress is set aside and comes back afterwards.
+      const stash = S.phase === 'puzzle' && S.puzzle && !S.puzzle.daily && (S.marks.flat().some((v) => v) || S.elapsed > 5000) ? gameState() : null;
+      newPuzzle(dailyPuzzle(n, day)); S.stash = stash; hud(); saveGame();
+    }, true], ['Not now', null]], '', true);
+}
+function dailySolved() {
+  const day = S.puzzle.daily, n = S.puzzle.n;
+  S.phase = 'solved';
+  if (trialCounts(S.level)) S.peelTrial--;
+  const D = S.daily, y = new Date(); y.setDate(y.getDate() - 1);
+  if (!D.done[day]) {
+    D.streak = D.last === dayKey(y) ? D.streak + 1 : D.last === day ? D.streak : 1;
+    D.best = Math.max(D.best || 0, D.streak); D.last = day;
+    D.done[day] = { n, t: Math.round(S.elapsed), hints: S.hints, badge: keyBadge() };
+    D.done = Object.fromEntries(Object.entries(D.done).slice(-30));
+  }
+  save();
+  if (S.stash) writeGame(S.stash); else clearGame();
+  board.classList.add('solved');
+  cells.forEach((c, i) => { c.style.animationDelay = `${((i % n) + Math.floor(i / n)) * 35}ms`; });
+  SFX.solve(); buzz([20, 50, 20, 50, 40]);
+  S.reopen = () => dailyCard(day, true);
+  setTimeout(S.reopen, 900);
+}
+function dailyShare(day) {
+  const r = S.daily.done[day];
+  return `🍋 Lemon Queens daily · ${dayName(day)} · ${r.n}×${r.n} · ${fmtTime(r.t)} · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}\nA lemon a day keeps the boredom away!\n${location.origin}${location.pathname}`;
+}
+function dailyCard(day, fresh) {
+  const r = S.daily.done[day], D = S.daily;
+  overlay(fresh ? 'Daily lemon: squeezed!' : 'Daily lemon',
+    `<p class="winline">Time <b>${fmtTime(r.t)}</b> · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}</p>${fresh ? r.badge || '' : ''}
+     <p>Streak: <b>${D.streak} day${D.streak > 1 ? 's' : ''}</b>${D.best > D.streak ? ` · best ${D.best}` : ''}. ${fresh ? 'A fresh one ripens tomorrow.' : 'Done for today. A fresh one ripens tomorrow.'}</p>`,
+    [['Share your time', () => shareDaily(day), true],
+     [S.phase === 'solved' && S.puzzle && S.puzzle.daily ? `Back to level ${S.level}` : 'Back to the game', backToLevel]], '', fresh ? null : true, fresh ? 'solved' : '');
+}
+async function shareDaily(day) {
+  const text = dailyShare(day);
+  try { if (navigator.share) { await navigator.share({ text }); } else { await navigator.clipboard.writeText(text); toast('Copied. Paste it in the family chat!'); } }
+  catch (e) { /* share cancelled */ }
+}
+// Leaves the daily board: the level puzzle that was set aside comes back, or a new one starts.
+function backToLevel() {
+  if (!(S.puzzle && S.puzzle.daily)) return;
+  const g = S.stash; S.stash = null;
+  if (g && g.level === S.level) restoreGame(g); else newPuzzle();
+  hud();
 }
 
 /* ---------- Drop phase ---------- */
@@ -1753,9 +1876,10 @@ $('#menuBtn').addEventListener('click', () => {
 function openMenu() {
   overlay('Lemon Queens',
     `<div class="welcome"><svg aria-hidden="true"><use href="#logo"/></svg><span>Level ${S.level} · Score ${S.score} · Best ${S.best}</span></div>
-     <p class="dim">${S.ownsPlus ? 'Lemon Unlimited: unlocked.' : S.ownsPeel ? 'Easy peel: unlocked.' : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>
+     <p class="dim">${S.ownsPlus ? 'Lemon Unlimited: unlocked.' : S.ownsPeel ? 'Easy peel: unlocked.' : peelFree() ? `Easy peel: free up to level ${PEEL_FREE_TO}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>
      <p class="dim">Your level and score are saved in this browser.</p>`,
     [['Back to the game', null, true],
+     [S.daily.done[dayKey()] ? 'Daily lemon: done today ✓' : `Daily lemon${S.daily.streak && S.daily.last === dayKey(new Date(Date.now() - 864e5)) ? ` · keep your ${S.daily.streak}-day streak` : ''}`, startDaily],
      ['Your progress', showProgress],
      ['How to play', () => showIntro()],
      ['Lemon tricks', showTricks],
@@ -1826,7 +1950,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
 if (!S.seenIntro || !resumeGame()) newPuzzle();
