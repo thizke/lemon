@@ -189,6 +189,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hintbar .acts { display: flex; justify-content: flex-end; gap: 8px; }
 .hintbar .btn { background: var(--grove-3); }
 .hintbar .btn.primary { background: var(--lemon); }
+.hintbar .btn .cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; background: rgba(0,0,0,.12); border-radius: 8px; padding: 1px 6px; }
+.hintbar .btn .cost svg { width: 12px; height: 14px; }
 .cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
 .cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
@@ -813,7 +815,7 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
 function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
@@ -990,7 +992,7 @@ function newPuzzle() {
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
   S.puzzle = pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
-  S.reopen = null; S.hints = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
+  S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
   if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
   S.peelUsed = S.lazy;
@@ -1213,7 +1215,7 @@ function syncHintCount() {
 }
 function clearHint() {
   if (nudging) endNudge();
-  activeHint = null;
+  activeHint = null; peeking = false;
   $('#hintbar').hidden = true; $('.bar').style.visibility = '';
   if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
@@ -1225,38 +1227,62 @@ function liftBoard() {
   if (over > 0) board.style.marginBottom = Math.ceil(over) * 2 + 'px'; // the board is centred, so 2px of margin lifts it 1px
   fitAll();
 }
-function showHint() {
+/* Hints come in two steps. A free peek shows where to look; the full clue (with its one-tap action) costs a glass.
+   Lemon Unlimited pays nothing; its optional challenge counts full clues only. */
+let peeking = false;
+function peekText(h) {
+  if (/^<b>(Sour note|Bit of a bitter)|crossed out, but/.test(h.text)) return "<b>Something here doesn't add up.</b> Look closely at the highlighted squares.";
+  if (/^A lemon rules out/.test(h.text)) return '<b>Look at</b> this lemon. Which squares does it rule out?';
+  if (h.kind === 'whatif') return '<b>Time for a what-if.</b> Imagine a lemon around the highlighted squares and follow where it leads.';
+  const m = [/the <b>[a-z]+<\/b> patch/, /<b>(rows?|columns?) [^<]+<\/b>/].map((re) => h.text.match(re)).filter(Boolean).sort((a, b) => a.index - b.index)[0];
+  return m ? `<b>Look at</b> ${m[0].replace(/<\/?b>/g, '')}. What does it tell you?` : '<b>Look at</b> the highlighted squares. What do they tell you?';
+}
+function cardOn() { $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false; liftBoard(); }
+function peekHint() {
   const h = findHint(S.puzzle, S.marks, S.lazy);
-  activeHint = h; S.hints++;
+  activeHint = h; peeking = true; S.peeks++;
+  cells.forEach((c) => c.classList.remove('hl', 'zone'));
+  (h.zone.length ? h.zone : h.targets).forEach((k) => cells[k].classList.add('zone'));
+  $('#hintText').innerHTML = peekText(h);
+  $('#hintDo').innerHTML = S.ownsPlus ? 'Show me' : 'Show me <small class="cost"><svg aria-hidden="true"><use href="#glass"/></svg>1</small>';
+  $('#hintOk').textContent = 'Got it';
+  cardOn(); SFX.turn();
+}
+function revealHint() {
+  const h = activeHint; peeking = false; S.hints++;
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
   h.zone.forEach((k) => cells[k].classList.add('zone'));
   h.targets.forEach((k) => { cells[k].classList.remove('zone'); cells[k].classList.add('hl'); });
   $('#hintText').innerHTML = h.text; $('#hintOk').textContent = 'Got it';
   $('#hintDo').textContent = h.apply.fix ? 'Fix it' : h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
   if (h.apply.type === 'cross' && h.apply.cells.length === 1) $('#hintDo').textContent = 'Cross it';
-  $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false;
-  liftBoard();
-  SFX.turn();
+  cardOn(); syncHintCount(); SFX.turn();
 }
+// Shows the full clue for the current board (used by tests and older paths).
+function showHint() { if (!activeHint) activeHint = findHint(S.puzzle, S.marks, S.lazy); revealHint(); }
 $('#hintBtn').addEventListener('click', () => {
-  if (S.phase !== 'puzzle') return;
-  if (activeHint) return; // the current hint is still on screen
-  if (S.ownsPlus) { // Lemon Unlimited: no jug to empty
-    if (S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle. You can switch the challenge off in the menu.`);
-    showHint(); syncHintCount(); return;
+  if (S.phase !== 'puzzle' || activeHint) return; // a hint is already on screen
+  if (S.ownsPlus && S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle. You can switch the challenge off in the menu.`);
+  peekHint();
+});
+// "Show me": pay one glass for the full clue.
+function buyClue() {
+  if (S.ownsPlus) {
+    if (S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle.`);
+    return revealHint();
   }
-  if (S.hintsLeft > 0) { S.hintsLeft--; save(); syncHintCount(); showHint(); return; }
+  if (S.hintsLeft > 0) { S.hintsLeft--; save(); return revealHint(); }
   overlay('Out of lemon-aid',
     '<p>Your jug is empty. Squeeze lemon-aid out of a short ad, or press out up to 5 for free in the squeeze round after each puzzle.</p>',
-    [[S.ownsPlus ? 'Pour a glass (Unlimited)' : 'Watch a short ad for lemon-aid', () => playAd((secs) => {
-      const extra = S.ownsPlus ? 0 : glassesForAd(secs) - 1; // one glass is drunk now, the rest go in the jug
+    [['Watch a short ad for lemon-aid', () => playAd((secs) => {
+      const extra = glassesForAd(secs) - 1; // one glass is drunk now, the rest go in the jug
       if (extra) addJuice(extra);
-      showHint();
+      revealHint();
       if (extra) $('#hintText').insertAdjacentHTML('afterbegin', `<b>Long ad, so ${extra + 1} glasses:</b> one now, ${extra} in your jug. `);
     }, 'Drink your lemon-aid'), true, '', 'glass'],
-     ...(S.ownsPlus ? [] : [[UNLIMITED, () => buy('plus'), false, 'offer', 'logo']]),
+     [UNLIMITED, () => buy('plus'), false, 'offer', 'logo'],
      ['Not now', null]], '', true);
-});
+}
 
 /* Simulated rewarded ad (our own 5-second house ad). Real ads run 5 to 30 s, set by the advertiser:
    ads longer than 15 s pay 2 glasses instead of 1. */
@@ -1290,6 +1316,7 @@ function playAd(onReward, label = 'Collect your lemon-aid') {
 $('#hintOk').addEventListener('click', () => { S.lastMove = S.elapsed; clearHint(); });
 $('#hintDo').addEventListener('click', () => {
   if (nudging) { endNudge(); $('#hintBtn').click(); return; }
+  if (peeking) return buyClue();
   const h = activeHint; if (!h || S.phase !== 'puzzle') return;
   const n = S.puzzle.n; snap();
   h.apply.cells.forEach((k) => { const y = Math.floor(k / n), x = k % n; S.marks[y][x] = h.apply.type === 'cross' ? 2 : h.apply.type === 'lemon' ? 1 : 0; });
@@ -1325,7 +1352,7 @@ function puzzleSolved() {
   st.solved++; if (!S.hints) st.clean++;
   if (newBest) st.best = Math.round(S.elapsed);
   st.recent = st.recent.concat(Math.round(S.elapsed)).slice(-10);
-  const perf = Math.max(0.4, Math.min(1.75, par / secs)) * Math.pow(0.8, S.hints);
+  const perf = Math.max(0.4, Math.min(1.75, par / secs)) * Math.pow(0.8, S.hints) * Math.pow(0.95, S.peeks);
   S.skill = Math.round((S.skill * 0.75 + perf * 0.25) * 1000) / 1000;
   S.skillHist = S.skillHist.concat(S.skill).slice(-30);
   const timeLine = `<p>Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` <span class="newbest">New best for ${n} × ${n}!</span>` : ` <span class="newbest">First ${n} × ${n} solved!</span>`) : ` · best ${fmtTime(st.best)}`}</p>`;
@@ -1688,7 +1715,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, peekText, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
 newPuzzle();
