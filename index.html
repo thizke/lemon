@@ -879,9 +879,39 @@ const SFX = {
 let lastTick = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(1000, now - lastTick); lastTick = now;
-  if (S.phase === 'puzzle' && $('#overlay').hidden && $('#ad').hidden && !document.hidden) { S.elapsed += dt; $('#sTime').textContent = fmtTime(S.elapsed); checkStuck(); }
+  if (S.phase === 'puzzle' && $('#overlay').hidden && $('#ad').hidden && !document.hidden) { S.elapsed += dt; $('#sTime').textContent = fmtTime(S.elapsed); checkStuck(); if (now - lastSave > 3000) { lastSave = now; saveGame(); } }
 }, 250);
-document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); if (document.hidden) saveGame(); });
+addEventListener('pagehide', () => saveGame());
+/* The puzzle in progress is saved (every few seconds and when the app is left), so it can be continued later. */
+const GAME_KEY = 'lemon-queens-game';
+let lastSave = 0;
+function saveGame() {
+  if (S.phase !== 'puzzle' || !S.puzzle) return;
+  const { n, reg, answer } = S.puzzle;
+  try { localStorage.setItem(GAME_KEY, JSON.stringify({ v: 1, level: S.level, puzzle: { n, reg, answer }, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) })); } catch (e) { /* storage blocked */ }
+}
+function clearGame() { try { localStorage.removeItem(GAME_KEY); } catch (e) { /* storage blocked */ } }
+function loadGame() {
+  try {
+    const g = JSON.parse(localStorage.getItem(GAME_KEY) || 'null');
+    if (!g || g.v !== 1 || g.level !== S.level || !g.puzzle || g.puzzle.n !== sizeFor(S.level)) return null;
+    if (!g.marks.flat().some((v) => v) && g.elapsed < 5000) return null; // nothing worth continuing
+    return g;
+  } catch (e) { return null; }
+}
+// On launch: offer to continue the saved puzzle, or start a fresh one.
+function resumeGame() {
+  const g = loadGame(); if (!g) return false;
+  newPuzzle(g.puzzle);
+  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [] });
+  S.lastMove = S.elapsed; syncUndo(); syncHintCount(); renderBoard(); hud();
+  const n = g.puzzle.n, placed = g.marks.flat().filter((v) => v === 1).length;
+  overlay('Welcome back!',
+    `<p>Your ${n} × ${n} is still fresh: <b>${placed} of ${n}</b> lemons placed, <b>${fmtTime(g.elapsed)}</b> on the clock.</p>`,
+    [['Continue your puzzle', null, true], ['Start a fresh one', () => { clearGame(); newPuzzle(); }]], '', true);
+  return true;
+}
 
 /* ---------- Overlay ---------- */
 // dismiss: tapping outside the card closes it (true), or runs that function.
@@ -1002,10 +1032,10 @@ function showIntro(then) {
 const board = $('#board');
 let cells = [];
 
-function newPuzzle() {
+function newPuzzle(saved) {
   const n = sizeFor(S.level);
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
-  S.puzzle = pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
+  S.puzzle = saved || pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
@@ -1353,7 +1383,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 function puzzleSolved() {
-  S.phase = 'solved';
+  S.phase = 'solved'; clearGame();
   const n = S.puzzle.n, done = S.level;
   if (S.peelUsed && !S.ownsPeel && !S.ownsPlus && S.peelTrial > 0) S.peelTrial--;
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
@@ -1714,7 +1744,7 @@ function showProgress() {
 }
 function confirmRestart() {
   overlay('Start fresh-squeezed from level 1?', '<p>Your score goes back to 0. Your best score stays.</p>',
-    [['Yes, restart', () => { S.level = 1; S.score = 0; save(); newPuzzle(); }, true], ['Cancel', null]], '', true);
+    [['Yes, restart', () => { S.level = 1; S.score = 0; save(); clearGame(); newPuzzle(); }, true], ['Cancel', null]], '', true);
 }
 
 /* Touch taps on the puzzle bar and header fire on finger-up. Chrome can drop the click of the
@@ -1735,7 +1765,7 @@ document.addEventListener('click', (e) => {
 window.LQ = { S, peekText, techniqueOf, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
-newPuzzle();
+if (!S.seenIntro || !resumeGame()) newPuzzle();
 if (!S.seenIntro) showIntro();
 })();
 </script>
