@@ -287,6 +287,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* ---------- Constants ---------- */
 const COLORS = ['#f6a96b', '#8fd19e', '#f28b82', '#8ab4f8', '#c5a3e8', '#7fd3cf', '#c4dc7c', '#f4a6c6', '#b9bfc9'];
+const PULP = COLORS.length + 1, PULP_COLOR = '#efe3a8'; // squeeze-round pulp blocks
 const PIECES = [
   [[1, 1, 1, 1]],
   [[1, 1], [1, 1]],
@@ -514,6 +515,17 @@ function seedRows(puzzle, k, W, H) {
   }
   return grid;
 }
+// With a single lemon hole, a row of pulp covers it, with 2 gaps elsewhere: clear the pulp first, then reach the lemon.
+function addPulp(grid, holeX, rand = Math.random) {
+  const H = grid.length, W = grid[0].length, gy = H - 2;
+  const free = [...Array(W).keys()].filter((x) => x !== holeX);
+  // Two gaps that don't touch, so no single flat piece plugs both at once.
+  let g1, g2;
+  do { g1 = free[Math.floor(rand() * free.length)]; g2 = free[Math.floor(rand() * free.length)]; } while (Math.abs(g1 - g2) < 2);
+  const gaps = new Set([g1, g2]);
+  for (let x = 0; x < W; x++) grid[gy][x] = gaps.has(x) ? 0 : PULP;
+  return grid;
+}
 
 /* ---------- Hint engine ---------- */
 const COLOR_NAMES = ['orange', 'green', 'red', 'blue', 'purple', 'teal', 'lime', 'pink', 'grey'];
@@ -542,7 +554,7 @@ function findHint(pz, marks, lazy) {
   const offAnswer = lemons.filter((k) => answer[rc(k)[0]] !== rc(k)[1]);
   if (offAnswer.length) return { text: '<b>Bit of a bitter one:</b> this lemon breaks no rule yet, but it leads to a dead end later. Remove it.', targets: [offAnswer[0]], zone: [], apply: { type: 'clear', cells: [offAnswer[0]] } };
   for (let y = 0; y < n; y++) if (marks[y][answer[y]] === 2) {
-    return { text: 'This square is crossed out, but a lemon belongs here. Clear the cross.', targets: [key(y, answer[y])], zone: [], apply: { type: 'clear', cells: [key(y, answer[y])] } };
+    return { text: 'This square is crossed out, but a lemon belongs here. Swap the cross for a lemon.', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', fix: true, cells: [key(y, answer[y])] } };
   }
 
   const blocked = new Set(); lemons.forEach((l) => { for (let k = 0; k < n * n; k++) if (sees(l, k)) blocked.add(k); });
@@ -672,9 +684,9 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
 };
-function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, hintCap: S.hintCap, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
 function hud() { $('#sLevel').textContent = S.level; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -849,7 +861,7 @@ function newPuzzle() {
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
   S.puzzle = pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
-  S.reopen = null; S.hints = 0; S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
+  S.reopen = null; S.hints = 0; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
   if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
   S.peelUsed = S.lazy;
@@ -1025,9 +1037,16 @@ function addJuice(n) {
   return { added, overflow };
 }
 const glasses = (n) => `${n} glass${n === 1 ? '' : 'es'} of lemon-aid`;
+const HINT_CAP = 3; // Lemon Unlimited's optional challenge: at most 3 hints per puzzle
 function syncHintCount() {
-  $('#hintNum').textContent = S.hintsLeft;
-  $('#hintBtn').setAttribute('aria-label', `Hint, ${glasses(S.hintsLeft)} left`);
+  if (S.ownsPlus) {
+    const left = S.hintCap ? Math.max(0, HINT_CAP - S.hints) : '∞';
+    $('#hintNum').textContent = left;
+    $('#hintBtn').setAttribute('aria-label', S.hintCap ? `Hint, ${left} of ${HINT_CAP} left for this puzzle` : 'Hint, unlimited');
+  } else {
+    $('#hintNum').textContent = S.hintsLeft;
+    $('#hintBtn').setAttribute('aria-label', `Hint, ${glasses(S.hintsLeft)} left`);
+  }
   const j = $('#dJug'); if (j) j.textContent = S.hintsLeft;
 }
 function clearHint() {
@@ -1050,7 +1069,7 @@ function showHint() {
   h.zone.forEach((k) => cells[k].classList.add('zone'));
   h.targets.forEach((k) => { cells[k].classList.remove('zone'); cells[k].classList.add('hl'); });
   $('#hintText').innerHTML = h.text;
-  $('#hintDo').textContent = h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
+  $('#hintDo').textContent = h.apply.fix ? 'Fix it' : h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
   if (h.apply.type === 'cross' && h.apply.cells.length === 1) $('#hintDo').textContent = 'Cross it';
   $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false;
   liftBoard();
@@ -1059,6 +1078,10 @@ function showHint() {
 $('#hintBtn').addEventListener('click', () => {
   if (S.phase !== 'puzzle') return;
   if (activeHint) return; // the current hint is still on screen
+  if (S.ownsPlus) { // Lemon Unlimited: no jug to empty
+    if (S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle. You can switch the challenge off in the menu.`);
+    showHint(); syncHintCount(); return;
+  }
   if (S.hintsLeft > 0) { S.hintsLeft--; save(); syncHintCount(); showHint(); return; }
   overlay('Out of lemon-aid',
     '<p>Your jug is empty. Squeeze lemon-aid out of a short ad, or press out up to 5 for free in the squeeze round after each puzzle.</p>',
@@ -1172,7 +1195,9 @@ function takePiece() {
 function startDrop() {
   const p = S.puzzle, W = p.n, H = p.n + 6;
   const k = seededRowsFor(S.level - 1, p.n);
-  S.drop = { W, H, grid: seedRows(p, k, W, H), holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2, bag: [], piece: null, next: 0 };
+  const grid = seedRows(p, k, W, H), pulp = k === 1;
+  if (pulp) addPulp(grid, p.answer[p.n - 1]);
+  S.drop = { W, H, grid, holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2 + (pulp ? 2 : 0), bag: [], piece: null, next: 0 };
   S.drop.next = takePiece();
   S.phase = 'drop';
   syncDropHud();
@@ -1255,9 +1280,11 @@ function endSqueeze(why) {
   const showEnd = () => overlay(head,
     `<p>You squeezed blocks into ${d.squeezed} of ${d.holes} lemon holes${d.lines ? ` and cleared ${d.lines} line${d.lines > 1 ? 's' : ''}` : ''}.</p>
      <p>That pressed out ${glasses(d.squeezed)}${d.overflow ? `. Your jug was full, so ${d.overflow} became ${50 * d.overflow} points` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
-    d.squeezed > 0 && S.hintsLeft < JUG
-      ? [[S.ownsPlus ? 'Double your squeeze (Unlimited)' : 'Double your squeeze (short ad)', doubleSqueeze, true], ['Next puzzle', newPuzzle]]
-      : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
+    d.squeezed > 0 && S.hintsLeft < JUG && !S.ownsPlus
+      ? [['Double your squeeze (short ad)', doubleSqueeze, true], ['Next puzzle', newPuzzle]]
+      : d.squeezed === 0 && S.hintsLeft < JUG && !S.ownsPlus
+        ? [['Watch a short ad: 1 glass', adGlass, true, '', 'glass'], ['Next puzzle', newPuzzle]]
+        : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
   S.reopen = showEnd;
   setTimeout(showEnd, why === 'stop' ? 0 : 400);
 }
@@ -1272,6 +1299,17 @@ function doubleSqueeze() {
       [['Next puzzle', newPuzzle, true]], '', null, 'solved');
     S.reopen = showDouble; showDouble();
   }, 'Double it');
+}
+// A way out when the squeeze went dry: one glass for a short ad.
+function adGlass() {
+  playAd((secs) => {
+    const r = addJuice(glassesForAd(secs));
+    SFX.level();
+    const show = () => overlay('A glass to go',
+      `<p>+${glasses(r.added)}${r.overflow ? ` and ${50 * r.overflow} points for what didn't fit` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
+      [['Next puzzle', newPuzzle, true]], '', null, 'solved');
+    S.reopen = show; show();
+  }, 'Pour it');
 }
 $('#endSqueeze').addEventListener('click', () => endSqueeze('stop'));
 
@@ -1304,7 +1342,7 @@ function draw() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { wctx.beginPath(); wctx.arc(x * s + s / 2, y * s + s / 2, Math.max(1, s * 0.05), 0, 7); wctx.fill(); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const v = d.grid[y][x];
-    if (v > 0) block(wctx, x * s, y * s, s, COLORS[v - 1]);
+    if (v > 0) block(wctx, x * s, y * s, s, v === PULP ? PULP_COLOR : COLORS[v - 1]);
     else if (v === -1) {
       wctx.strokeStyle = 'rgba(255,216,61,.55)'; wctx.lineWidth = 2; wctx.setLineDash([4, 3]);
       roundRect(wctx, x * s + 3, y * s + 3, s - 6, s - 6, s * 0.2); wctx.stroke(); wctx.setLineDash([]);
@@ -1421,6 +1459,7 @@ function openMenu() {
      ['How to play', () => showIntro()],
      [S.muted ? 'Turn sound on' : 'Turn sound off', () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); }],
      [S.cb ? 'Colour-blind patterns: on' : 'Colour-blind patterns: off', () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); }],
+     ...(S.ownsPlus ? [[S.hintCap ? `Hint challenge (${HINT_CAP} per puzzle): on` : `Hint challenge (${HINT_CAP} per puzzle): off`, () => { S.hintCap = !S.hintCap; save(); syncHintCount(); }]] : []),
      ...(S.ownsPlus ? [] : [['Lemon Unlimited · free in the beta', () => buy('plus')]]),
      ['Privacy & legal', showLegal],
      ['Restart from level 1', confirmRestart],
