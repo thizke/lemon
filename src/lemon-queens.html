@@ -66,6 +66,9 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
 .cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
+/* Stuck nudge: a small wiggle of the Hint button (a soft glow if motion is reduced). */
+@keyframes wiggle { 0%, 100% { transform: none; } 15% { transform: rotate(-6deg); } 30% { transform: rotate(5deg); } 45% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } }
+#hintBtn.nudge { animation: wiggle .7s ease-in-out; box-shadow: 0 0 0 2px var(--lemon); }
 #hintBtn small { font-size: 12px; background: var(--grove-3); border-radius: 8px; padding: 1px 6px; margin-left: 4px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 2px; }
 #hintBtn small svg, .juice svg { width: 11px; height: 13px; }
 .juice { white-space: nowrap; }
@@ -684,9 +687,9 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, drop: null,
 };
-function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, hintCap: S.hintCap, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
 function hud() { $('#sLevel').textContent = S.level; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -733,7 +736,7 @@ const SFX = {
 let lastTick = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(1000, now - lastTick); lastTick = now;
-  if (S.phase === 'puzzle' && $('#overlay').hidden && $('#ad').hidden && !document.hidden) { S.elapsed += dt; $('#sTime').textContent = fmtTime(S.elapsed); }
+  if (S.phase === 'puzzle' && $('#overlay').hidden && $('#ad').hidden && !document.hidden) { S.elapsed += dt; $('#sTime').textContent = fmtTime(S.elapsed); checkStuck(); }
 }, 250);
 document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
 
@@ -861,7 +864,7 @@ function newPuzzle() {
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
   S.puzzle = pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
-  S.reopen = null; S.hints = 0; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
+  S.reopen = null; S.hints = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
   if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
   S.peelUsed = S.lazy;
@@ -926,7 +929,7 @@ function shown(y, x) {
 }
 
 // Undo: a snapshot of the marks before every change (tap, swipe, hint, clear).
-function snap() { S.undo.push(S.marks.map((r) => r.slice())); if (S.undo.length > 300) S.undo.shift(); syncUndo(); }
+function snap() { S.lastMove = S.elapsed; S.undo.push(S.marks.map((r) => r.slice())); if (S.undo.length > 300) S.undo.shift(); syncUndo(); }
 // aria-disabled, not disabled: a button disabled mid-tap can swallow the next tap in Chrome.
 function syncUndo() { const b = $('#undoBtn'); if (b) b.setAttribute('aria-disabled', String(!(S.undo && S.undo.length))); }
 function undo() {
@@ -1026,7 +1029,40 @@ function flashCell(y, x) {
   b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
 }
 
-let activeHint = null;
+let activeHint = null, nudging = false;
+/* Stuck nudge. After a while with no move, the Hint button wiggles now and then; a minute later a
+   note offers a hint once per puzzle. The wait grows with the grid (par / 5, 20 to 75 s). Off in the menu. */
+const NUDGE_LINES = [
+  'Stuck in a pickle? Well, a lemon. A glass of lemon-aid might get things flowing.',
+  'Feeling the squeeze? One hint could clear the pulp.',
+  "Don't be bitter: a hint is just a squeeze away.",
+  'This one has some zest to it. Fancy a glass of lemon-aid?',
+];
+let lastWiggle = -1e9;
+function checkStuck() {
+  if (S.nudgeOff || activeHint || nudging || !S.puzzle) return;
+  if (S.ownsPlus && S.hintCap && S.hints >= HINT_CAP) return; // the player chose the challenge
+  const wait = Math.min(75, Math.max(20, PAR[S.puzzle.n] / 5)) * 1000, idle = S.elapsed - S.lastMove;
+  if (idle < wait) return;
+  if (!S.nudged && idle >= wait + 60000) return showNudge();
+  if (S.elapsed - lastWiggle > 12000) { // a wiggle every 12 s while stuck
+    lastWiggle = S.elapsed;
+    const b = $('#hintBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+    setTimeout(() => b.classList.remove('nudge'), 1600);
+  }
+}
+function showNudge() {
+  S.nudged = true; nudging = true;
+  const empty = !S.ownsPlus && S.hintsLeft === 0;
+  $('#hintText').innerHTML = `<b>Stuck?</b> ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jug is empty, but a short ad pours one.' : ''}`;
+  $('#hintDo').textContent = 'Hint, please'; $('#hintOk').textContent = 'Not now';
+  $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false; liftBoard();
+}
+function endNudge() {
+  nudging = false; $('#hintOk').textContent = 'Got it';
+  $('#hintbar').hidden = true; $('.bar').style.visibility = '';
+  if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
+}
 // Hints are glasses of lemon-aid, kept in a jug that holds JUG glasses. Juice beyond that turns into points.
 const JUG = 5;
 function addJuice(n) {
@@ -1050,6 +1086,7 @@ function syncHintCount() {
   const j = $('#dJug'); if (j) j.textContent = S.hintsLeft;
 }
 function clearHint() {
+  if (nudging) endNudge();
   activeHint = null;
   $('#hintbar').hidden = true; $('.bar').style.visibility = '';
   if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
@@ -1068,7 +1105,7 @@ function showHint() {
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
   h.zone.forEach((k) => cells[k].classList.add('zone'));
   h.targets.forEach((k) => { cells[k].classList.remove('zone'); cells[k].classList.add('hl'); });
-  $('#hintText').innerHTML = h.text;
+  $('#hintText').innerHTML = h.text; $('#hintOk').textContent = 'Got it';
   $('#hintDo').textContent = h.apply.fix ? 'Fix it' : h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
   if (h.apply.type === 'cross' && h.apply.cells.length === 1) $('#hintDo').textContent = 'Cross it';
   $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false;
@@ -1124,8 +1161,9 @@ function playAd(onReward, label = 'Collect your lemon-aid') {
   requestAnimationFrame(tick);
   btn.onclick = () => { if (btn.disabled) return; ad.hidden = true; S.adPlaying = false; S.adsWatched = (S.adsWatched || 0) + 1; onReward && onReward(DUR / 1000); };
 }
-$('#hintOk').addEventListener('click', clearHint);
+$('#hintOk').addEventListener('click', () => { S.lastMove = S.elapsed; clearHint(); });
 $('#hintDo').addEventListener('click', () => {
+  if (nudging) { endNudge(); $('#hintBtn').click(); return; }
   const h = activeHint; if (!h || S.phase !== 'puzzle') return;
   const n = S.puzzle.n; snap();
   h.apply.cells.forEach((k) => { const y = Math.floor(k / n), x = k % n; S.marks[y][x] = h.apply.type === 'cross' ? 2 : h.apply.type === 'lemon' ? 1 : 0; });
@@ -1459,6 +1497,7 @@ function openMenu() {
      ['How to play', () => showIntro()],
      [S.muted ? 'Turn sound on' : 'Turn sound off', () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); }],
      [S.cb ? 'Colour-blind patterns: on' : 'Colour-blind patterns: off', () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); }],
+     [S.nudgeOff ? 'Stuck nudges: off' : 'Stuck nudges: on', () => { S.nudgeOff = !S.nudgeOff; save(); }],
      ...(S.ownsPlus ? [[S.hintCap ? `Hint challenge (${HINT_CAP} per puzzle): on` : `Hint challenge (${HINT_CAP} per puzzle): off`, () => { S.hintCap = !S.hintCap; save(); syncHintCount(); }]] : []),
      ...(S.ownsPlus ? [] : [['Lemon Unlimited · free in the beta', () => buy('plus')]]),
      ['Privacy & legal', showLegal],
