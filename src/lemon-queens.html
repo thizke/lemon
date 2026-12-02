@@ -64,6 +64,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hintbar .btn { background: var(--grove-3); }
 .hintbar .btn.primary { background: var(--lemon); }
 .hintbar .btn .cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; background: rgba(0,0,0,.12); border-radius: 8px; padding: 1px 6px; }
+.keymove { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px 12px; font-size: 14px; } .keymove b { color: var(--lemon); } .keymove span { color: var(--muted); }
 .hintbar .btn .cost svg { width: 12px; height: 14px; }
 .cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
 .cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
@@ -425,16 +426,30 @@ function repair(reg, answer, r, rounds = 40) {
 // Solve a puzzle with the hint engine alone and count which tricks it needed.
 function grade(pz) {
   const n = pz.n, m = Array.from({ length: n }, () => new Array(n).fill(0));
-  let whatIf = 0, reveal = 0, score = 0;
+  let whatIf = 0, reveal = 0, score = 0, key = null, keyW = -1;
   for (let s = 0; s < 400 && !evaluate(pz.reg, m).solved; s++) {
     const h = findHint(pz, m, true);
     if (h.reveal) reveal++;
     if (h.kind === 'whatif') whatIf++;
     // Difficulty: harder deductions weigh more (weights are a first guess, to tune with play data).
-    score += h.kind === 'whatif' ? 8 : h.kind === 'elim' ? 2 : h.kind === 'confine' ? [0, 1, 3, 6, 10, 15][h.size] : 0;
+    const w = h.kind === 'whatif' ? 8 : h.kind === 'elim' ? 2 : h.kind === 'confine' ? [0, 1, 3, 6, 10, 15][h.size] : 0;
+    score += w;
+    if (w > keyW && h.apply.type !== 'clear') { keyW = w; key = h; } // the hardest step is the puzzle's key move
     h.apply.cells.forEach((k) => { m[Math.floor(k / n)][k % n] = h.apply.type === 'cross' ? 2 : h.apply.type === 'lemon' ? 1 : 0; });
   }
-  return { whatIf, reveal, score };
+  return { whatIf, reveal, score, key };
+}
+// Names the technique behind a hint, for the solved card ("Key move: Three-patch lock").
+const COUNT_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
+function techniqueOf(h) {
+  if (!h) return null;
+  const first = h.text.split(/(?<=\.) (?=Cross|Imagine|So)/)[0]; // the reason, without the "cross out" instruction
+  if (h.kind === 'whatif') return { name: 'What-if', why: 'Imagine a lemon, follow the forced moves, and watch a row, column or patch run dry.' };
+  if (h.kind === 'elim') return { name: 'Crowd-out', why: 'A lemon on one square would leave a whole row, column or patch with no room.' };
+  if (h.kind === 'confine' && h.size > 1) return { name: `${COUNT_WORDS[h.size] || h.size}-patch lock`, why: first };
+  if (h.kind === 'confine') return /^All free squares of/.test(h.text) ? { name: 'Line in a patch', why: first } : { name: 'Patch in a line', why: first };
+  if (/^Only one free square/.test(h.text)) return { name: 'Last spot', why: first };
+  return { name: 'Rule-outs', why: 'Every lemon crosses out its row, column, patch and neighbours.' };
 }
 // Every puzzle must be solvable by reasoning (no lemon ever has to be given away).
 // Easy puzzles also avoid "what if" steps.
@@ -1230,6 +1245,8 @@ function puzzleSolved() {
   S.skill = Math.round((S.skill * 0.75 + perf * 0.25) * 1000) / 1000;
   S.skillHist = S.skillHist.concat(S.skill).slice(-30);
   const timeLine = `<p>Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` <span class="newbest">New best for ${n} × ${n}!</span>` : ` <span class="newbest">First ${n} × ${n} solved!</span>`) : ` · best ${fmtTime(st.best)}`}</p>`;
+  const tech = techniqueOf(grade(S.puzzle).key);
+  const keyLine = tech ? `<p class="keymove">Key move: <b>${tech.name}</b>. <span>${tech.why.replace(/<\/?b>/g, '')}</span></p>` : '';
   S.level++; save(); hud();
   board.classList.add('solved');
   cells.forEach((c, i) => { c.style.animationDelay = `${((i % n) + Math.floor(i / n)) * 35}ms`; });
@@ -1237,7 +1254,7 @@ function puzzleSolved() {
   const k = seededRowsFor(done, n), next = sizeFor(S.level);
   const cheers = ['Zest in show!', 'Pith perfect!', 'You\'re the zest!', 'Lemon-credible!', 'Squeeze the day!', 'Main squeeze!', 'Citrus-ly good!', 'Sublime!', 'Simply the zest!'];
   const showSolved = () => overlay(`Level ${done}: ${cheers[(done - 1) % cheers.length]}`,
-    `${timeLine}<p>+${pts} points${speed ? ` (incl. ${speed} speed bonus)` : ''}${S.hints ? `, ${S.hints} hint${S.hints > 1 ? 's' : ''} used` : ''}. Next up: a ${next} × ${next} grid.</p>`,
+    `${timeLine}${keyLine}<p>+${pts} points${speed ? ` (incl. ${speed} speed bonus)` : ''}${S.hints ? `, ${S.hints} hint${S.hints > 1 ? 's' : ''} used` : ''}. Next up: ${next === 8 ? 'an' : 'a'} ${next} × ${next} grid.</p>`,
     // Next puzzle always comes first; the squeeze lights up when the jug is empty.
     [['Next puzzle', newPuzzle, true],
      [S.hintsLeft >= JUG ? 'Squeeze for points (jug full)' : `Squeeze for lemon-aid (jug ${S.hintsLeft}/${JUG})`, startDrop, false, S.hintsLeft === 0 ? 'hot' : '', 'glass']],
@@ -1589,7 +1606,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, peekText, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, peekText, techniqueOf, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
 newPuzzle();
