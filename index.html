@@ -190,6 +190,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hintbar .btn { background: var(--grove-3); }
 .hintbar .btn.primary { background: var(--lemon); }
 .hintbar .btn .cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; background: rgba(0,0,0,.12); border-radius: 8px; padding: 1px 6px; }
+.trick { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; font-size: 13.5px; } .trick svg { flex: none; border-radius: 6px; } .trick > div > b { color: var(--lemon); } .trick span { color: var(--muted); } .trick span b { color: var(--cream, inherit); }
 .keymove { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px 12px; font-size: 14px; } .keymove b { color: var(--lemon); } .keymove span { color: var(--muted); }
 .hintbar .btn .cost svg { width: 12px; height: 14px; }
 .cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
@@ -830,9 +831,9 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
 function hud() { $('#sLevel').textContent = S.level; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -1028,6 +1029,65 @@ function showIntro(then) {
       [["Let's squeeze", done, true]]), true], ['Skip', done]]);
 }
 
+/* ---------- Teaching levels ---------- */
+// Some levels introduce one trick: a card explains it, and the puzzle is built so that trick is its key move.
+// Diagram marks: z = look here, * = the answer (cross it, or the lemon for Last spot), x = crossed, L = lemon, ? = imagined lemon.
+const TRICKS = {
+  'Last spot': { level: 1, tip: 'When a row, column or patch has <b>only one free square left</b>, its lemon goes there.',
+    reg: ['aabb', 'aabb', 'ccdd', 'ccdd'], marks: ['x*..', 'xx..', '....', '....'], lemon: true },
+  'Patch in a line': { level: 2, tip: 'If a patch only has free squares in <b>one row</b>, that row\'s lemon must be in the patch. <b>Cross out the rest of the row.</b> The same works for columns.',
+    reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz**', '....', '....', '....'] },
+  'Crowd-out': { level: 3, tip: 'Picture a lemon on a square. If it would <b>touch or share a line with every free square</b> of some row, column or patch, that one would have no room left. <b>Cross the square out.</b>',
+    reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz..', '*...', '....', '....'] },
+  'Two-patch lock': { level: 4, tip: 'If <b>two patches</b> only fit in the <b>same two rows</b>, those two rows\' lemons belong to them. <b>Cross out every other square in those rows.</b> Works with columns too.',
+    reg: ['aabcc', 'abbcc', 'ddddc', 'deeec', 'deeec'], marks: ['zzz**', 'zzz**', '.....', '.....', '.....'] },
+  'Three-patch lock': { level: 5, tip: 'The lock grows: if <b>three patches</b> only fit in the <b>same three rows</b> (or columns), the other squares in those lines are out.',
+    reg: ['aabbd', 'acbbd', 'accdd', 'eeedd', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzz**', '.....', '.....'] },
+  'What-if': { level: 7, tip: 'Stuck with no easy move? <b>Imagine a lemon</b> on a square and follow the moves it forces. If some row, column or patch ends up with no room, the lemon can\'t go there: <b>cross it out.</b>',
+    reg: ['aabb', 'cabb', 'ccdd', 'ccdd'], marks: ['zz..', '.z?.', '....', '....'] },
+  'Four-patch lock': { level: 9, tip: 'The biggest lock: <b>four patches</b> squeezed into <b>four rows</b> (or columns). Count the patches that live only in a band of lines.',
+    reg: ['aabbe', 'acbbe', 'accde', 'acdde', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzzz*', 'zzzz*', '.....'] },
+};
+const TEACH_AT = Object.fromEntries(Object.entries(TRICKS).map(([name, t]) => [t.level, name]));
+function trickSVG(name, px = 120) {
+  const t = TRICKS[name], n = t.reg.length, reg = t.reg.map((r) => [...r].map((c) => c.charCodeAt(0) - 97));
+  let out = `<svg width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" aria-hidden="true">`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[reg[y][x] + 1]}"/>`;
+  out += linesMarkup(reg, 2.5);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const m = t.marks[y][x];
+    if (m === 'z') out += `<rect x="${x}" y="${y}" width="1" height="1" fill="#fff" opacity=".35"/>`;
+    if (m === 'x') out += `<use href="#x" x="${x + 0.33}" y="${y + 0.33}" width="0.34" height="0.34" opacity=".55"/>`;
+    if (m === 'L' || m === '?' || (m === '*' && t.lemon)) out += `<use href="#logo" x="${x + 0.14}" y="${y + 0.1}" width="0.72" height="0.8" opacity="${m === '?' ? 0.5 : 1}"/>`;
+    if (m === '*' && !t.lemon) out += `<use href="#x" x="${x + 0.3}" y="${y + 0.3}" width="0.4" height="0.4"/>`;
+    if (m === '*' || m === '?') out += `<rect x="${x + 0.08}" y="${y + 0.08}" width="0.84" height="0.84" rx="0.15" fill="none" stroke="#ffd83d" stroke-width="0.09"/>`;
+  }
+  return out + '</svg>';
+}
+// A puzzle whose key move is the given trick (falls back to the usual pick after ~1.5 s).
+function pickTeaching(n, name) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < 1500) {
+    const pz = generate(n, (Math.random() * 4294967296) >>> 0, 300, name === 'What-if');
+    if (pz && pz.unique && pz.grade.reveal === 0 && (techniqueOf(pz.grade.key) || {}).name === name) return pz;
+  }
+  return null;
+}
+function teachCard(name, after) {
+  overlay(`New trick: ${name}`,
+    `<div class="fig"><figure>${trickSVG(name)}</figure></div><p>${TRICKS[name].tip}</p><p class="dim">This puzzle needs it. All tricks live in the menu under Lemon tricks.</p>`,
+    [['Try it', () => { if (!S.taught.includes(name)) { S.taught.push(name); save(); } after && after(); }, true]], '', true);
+}
+function maybeTeach() {
+  const name = S.puzzle && S.puzzle.teach;
+  if (name && !S.taught.includes(name) && S.phase === 'puzzle') teachCard(name);
+}
+function showTricks() {
+  overlay('Lemon tricks', Object.keys(TRICKS).map((name) =>
+    `<div class="trick">${trickSVG(name, 72)}<div><b>${name}</b>${S.taught.includes(name) ? '' : ' <span class="dim">(not met yet)</span>'}<br><span>${TRICKS[name].tip}</span></div></div>`).join(''),
+    [['Back', openMenu, true]], '', openMenu);
+}
+
 /* ---------- Puzzle phase ---------- */
 const board = $('#board');
 let cells = [];
@@ -1035,13 +1095,16 @@ let cells = [];
 function newPuzzle(saved) {
   const n = sizeFor(S.level);
   // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
-  S.puzzle = saved || pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
+  const trick = !saved && TEACH_AT[S.level], taught = trick && pickTeaching(n, trick);
+  if (taught) taught.teach = trick;
+  S.puzzle = saved || taught || pickPuzzle(n, S.level >= 5 || S.skill >= 1.2, (S.skill - 0.6) / 0.8);
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
   if (S.lazy && !peelOpen()) { S.lazy = false; save(); syncLazy(); }
   S.peelUsed = S.lazy;
   buildBoard(); renderBoard(); show('puzzle'); hud();
+  if (!saved && S.seenIntro) maybeTeach();
 }
 
 function buildBoard() {
@@ -1695,6 +1758,7 @@ function openMenu() {
     [['Back to the game', null, true],
      ['Your progress', showProgress],
      ['How to play', () => showIntro()],
+     ['Lemon tricks', showTricks],
      [S.muted ? 'Turn sound on' : 'Turn sound off', () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); }],
      [S.cb ? 'Colour-blind patterns: on' : 'Colour-blind patterns: off', () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); }],
      [S.nudgeOff ? 'Stuck nudges: off' : 'Stuck nudges: on', () => { S.nudgeOff = !S.nudgeOff; save(); }],
@@ -1762,11 +1826,11 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, peekText, techniqueOf, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
 if (!S.seenIntro || !resumeGame()) newPuzzle();
-if (!S.seenIntro) showIntro();
+if (!S.seenIntro) showIntro(maybeTeach);
 })();
 </script>
 <script>
