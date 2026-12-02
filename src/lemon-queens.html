@@ -709,9 +709,9 @@ const store = {
 const saved = store.get();
 const S = {
   level: saved.level || 1, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, peelAuto: saved.peelAuto || 0, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
 function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').textContent = d ? 'Daily' : S.level; $('#sLevelL').textContent = d ? 'Lemon' : 'Level'; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -1374,7 +1374,7 @@ function puzzleSolved() {
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
   const speed = Math.max(0, Math.round((par - secs) / par * n * 20));
   const pts = n * 40 + S.level * 20 + speed;
-  addScore(pts);
+  addScore(pts); S.sq.offered++;
   // Stats per grid size, and the skill rating (a moving average of par / time, less for each hint).
   const st = S.stats[n] || (S.stats[n] = { solved: 0, best: 0, recent: [], clean: 0 });
   const newBest = !st.best || S.elapsed < st.best;
@@ -1496,7 +1496,8 @@ function startDrop() {
   const grid = seedRows(p, k, W, H), pulp = k === 1;
   if (pulp) addPulp(grid, p.answer[p.n - 1]);
   S.drop = { W, H, grid, holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2 + (pulp ? 2 : 0), bag: [], piece: null, next: 0 };
-  S.drop.next = takePiece();
+  S.drop.next = takePiece(); S.drop.t0 = Date.now();
+  S.sq.played++; save();
   S.phase = 'drop';
   syncDropHud();
   show('drop'); spawn();
@@ -1573,6 +1574,7 @@ function endSqueeze(why) {
   if (S.phase !== 'drop') return;
   S.phase = 'squeezed'; draw();
   const d = S.drop;
+  S.sq.ms += Math.min(300000, Date.now() - d.t0); save(); // squeeze length, kept on this device for the beta check
   why === 'all' ? SFX.level() : SFX.solve();
   const head = why === 'all' ? 'Fresh squeezed!' : why === 'full' ? 'Pulp friction: the crate is full' : why === 'stop' ? 'When life gives you lemons…' : 'Juiced out: no blocks left';
   const showEnd = () => overlay(head,
@@ -1801,7 +1803,8 @@ function showProgress() {
     `<p>Puzzle level: <b>${skillName(S.skill)}</b>. Puzzles get harder as you solve faster with fewer hints, and gentler if you slow down.</p>
      ${sparkline(S.skillHist)}
      ${rows ? `<table class="stats-table"><thead><tr><th>Grid</th><th>Solved</th><th>Best</th><th>Recent</th><th>No hints</th></tr></thead><tbody>${rows}</tbody></table>
-     <p class="dim">Recent = average of your last 10 times on that grid.</p>` : '<p class="dim">Solve a puzzle to start your stats.</p>'}`,
+     <p class="dim">Recent = average of your last 10 times on that grid.</p>` : '<p class="dim">Solve a puzzle to start your stats.</p>'}
+     ${S.sq.offered ? `<p class="dim">Squeeze rounds: ${S.sq.played} played after ${S.sq.offered} solves${S.sq.played ? `, about ${fmtTime(S.sq.ms / S.sq.played)} each` : ''}.</p>` : ''}`,
     [['Back to the game', null, true]], '', true, 'progress');
 }
 function confirmRestart() {
