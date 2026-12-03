@@ -204,6 +204,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .setrow i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
 .setrow[aria-checked="true"] i { background: var(--peel, #c9a800); } .setrow[aria-checked="true"] i::after { transform: translateX(16px); background: var(--ink, #10241a); }
 #ovBody > .btn.offer { width: 100%; }
+.statpre { white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; background: rgba(0,0,0,.25); border-radius: 10px; padding: 10px; margin: 0; color: var(--pith); max-height: 40vh; overflow: auto; }
 .mfoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; } .mfoot .linkbtn { font-size: 12px; font-weight: 600; color: var(--muted); text-decoration-color: rgba(255,248,220,.25); }
 .legal p { font-size: 13.5px; } .legal h3 { font-size: 15px; margin: 14px 0 4px; }
 .card .foot { font-size: 13px; line-height: 1.4; color: var(--muted); }
@@ -789,10 +790,10 @@ if (saved.scoreV !== 2) { saved.score = Math.round((saved.score || 0) / 25); sav
 // v38: levels became fruit ranks. An old level maps to the rank with the same grid sizes, once.
 if (saved.rank == null) { const L = saved.level || 1; saved.rank = saved.play = L <= 3 ? 0 : L <= 7 ? 1 : L <= 12 ? 2 : L <= 18 ? 3 : 4; saved.solves = Math.max(0, L - 1); }
 const S = {
-  rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
+  tel: saved.tel || { r: {}, ab: 0, opens: 0, nudge: 0, pay: 0 }, rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
   seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; S.zest += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
 const fruitSVG = (id) => `<svg class="fruit-${id}" aria-hidden="true"><use href="#logo"/></svg>`;
 // The crowned fruit on the board is the rank being played.
@@ -935,6 +936,7 @@ $('#ovFoot').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (!go) return;
   closeOverlay();
   ({ progress: showProgress, daily: startDaily, ranks: showRanks, legal: showLegal, restart: confirmRestart,
+     sharestats: () => showShareStats(),
      resetbeta: () => { S.ownsPeel = S.ownsPlus = false; S.peelTrial = 2; save(); openMenu(); } }[go.dataset.go] || openMenu)();
 });
 $('#overlay').addEventListener('click', (e) => {
@@ -1109,6 +1111,10 @@ const board = $('#board');
 let cells = [];
 
 function newPuzzle(saved) {
+  // Play stats: a level puzzle with marks on it that gets replaced counts as abandoned.
+  if (!saved && S.phase === 'puzzle' && S.puzzle && !S.puzzle.daily && S.marks && S.marks.flat().some((v) => v)) {
+    S.tel.ab++; const T = S.tel.r[S.play] || (S.tel.r[S.play] = { s: 0, t: [], h: 0, pk: 0, peel: 0, n: {} }); T.ab = (T.ab || 0) + 1;
+  }
   // A trick that is due gets a puzzle built around it; otherwise the rank picks one, adapted to skill.
   const trick = !saved && nextTrick(S.play), taught = trick && pickTeaching(Math.max(TRICKS[trick].size, RANKS[S.play].sizes[0]), trick);
   if (taught) taught.teach = trick;
@@ -1268,6 +1274,7 @@ function toast(html) {
   toastTimer = setTimeout(() => { r.innerHTML = r.dataset.orig; }, 3200);
 }
 function peelPaywall() {
+  S.tel.pay++;
   overlay('Your free peel is up',
     `<p>Easy peel crosses out every square a lemon rules out. Your free puzzles with it are used up.</p>
      <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: unlimited lemon-aid, no ads, Easy peel included.</p>
@@ -1322,6 +1329,7 @@ function checkStuck() {
   }
 }
 function showNudge() {
+  S.tel.nudge++;
   S.nudged = true; nudging = true;
   const empty = !S.ownsPlus && S.hintsLeft === 0;
   $('#hintText').innerHTML = `<b>Stuck?</b> ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jug is empty, but a short ad pours one.' : ''}`;
@@ -1486,6 +1494,8 @@ function puzzleSolved() {
   const n = S.puzzle.n;
   if (trialCounts()) S.peelTrial--;
   S.solves++;
+  { const T = S.tel.r[S.play] || (S.tel.r[S.play] = { s: 0, t: [], h: 0, pk: 0, peel: 0, n: {} });
+    T.s++; T.t = T.t.concat(Math.round(S.elapsed / 1000)).slice(-30); T.h += S.hints; T.pk += S.peeks; if (S.peelUsed) T.peel++; T.n[n] = (T.n[n] || 0) + 1; }
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
   const speed = Math.max(0, Math.round((par - secs) / par * 10));
   const pts = 8 + 2 * (n - 5) + speed + (S.hints || S.peeks ? 0 : 4); // 8 to 30 zest: quick, clean solves climb faster
@@ -1889,10 +1899,37 @@ function openMenu() {
      </div>
      <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is ${PEEL_FREE_TXT}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
     [['Back to the game', null, true]],
-    `<div class="mfoot"><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
+    `<div class="mfoot"><button class="linkbtn" data-go="sharestats">Share my stats</button><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
+}
+/* Share my stats: an anonymous summary the player can read first, then share or copy. Nothing is sent by the game. */
+const APP_VERSION = 'dev';
+function statsText() {
+  const med = (a) => { if (!a.length) return '-'; const b = [...a].sort((x, y) => x - y); return fmtTime(b[Math.floor(b.length / 2)] * 1000); };
+  const ua = navigator.userAgent, dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'other';
+  const inst = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'installed' : 'browser';
+  const lines = [`Lemon Queens stats · ${APP_VERSION} · ${dayKey()}`,
+    `Rank: ${RANKS[S.rank].name} (${S.rank < RANKS.length - 1 ? `${S.rz}/${RANKS[S.rank].need}` : 'top'}) · ${S.solves} solved · ${S.zest} zest · skill ${S.skill.toFixed(2)}`];
+  RANKS.forEach((R, i) => { const T = S.tel.r[i]; if (!T) return;
+    lines.push(`${R.name}: ${T.s} solved, median ${med(T.t)}, hints ${T.h}, peeks ${T.pk}, Easy peel ${T.peel}, abandoned ${T.ab || 0}, grids ${Object.entries(T.n).map(([n, c]) => `${n}×${n}:${c}`).join(' ')}`); });
+  lines.push(`Tricks learned: ${S.taught.length}/${Object.keys(TRICKS).length} · Daily lemons: ${Object.keys(S.daily.done).length}, streak ${S.daily.streak}`);
+  lines.push(`Squeeze: ${S.sq.played} of ${S.sq.offered} offered${S.sq.played ? `, avg ${fmtTime(S.sq.ms / S.sq.played)}` : ''} · Stuck nudges ${S.tel.nudge} · Easy peel paywall ${S.tel.pay} · Abandoned ${S.tel.ab}`);
+  lines.push(`Now: ${S.phase}${S.puzzle ? ` on a ${S.puzzle.n}×${S.puzzle.n}, ${fmtTime(S.elapsed)} in` : ''} · App opened ${S.tel.opens}×`);
+  lines.push(`Device: ${dev}, ${screen.width}×${screen.height} @${devicePixelRatio}x, ${inst}, ${navigator.language}`);
+  lines.push(`Settings: sound ${S.muted ? 'off' : 'on'}, colour-blind ${S.cb ? 'on' : 'off'}, nudges ${S.nudgeOff ? 'off' : 'on'}, ${S.ownsPlus ? 'Unlimited' : S.ownsPeel ? 'Easy peel owned' : 'free'}`);
+  return lines.join('\n');
+}
+function showShareStats() {
+  const text = statsText();
+  overlay('Share my stats', `<p>This is everything that would be shared: no name, no ID, nothing about you. The game sends nothing by itself; you choose where it goes.</p>
+    <pre class="statpre">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`,
+    [['Share', async () => {
+      try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Stats copied. Paste them in a message to the game makers.'); } }
+      catch (e) { /* cancelled */ }
+      showShareStats();
+    }, true], ['Copy', async () => { try { await navigator.clipboard.writeText(text); toast('Stats copied.'); } catch (e) { /* blocked */ } showShareStats(); }], ['Back', openMenu]], '', openMenu);
 }
 const MENU_ACT = {
-  daily: () => startDaily(), progress: () => showProgress(), tricks: () => showTricks(), howto: () => showIntro(),
+  daily: () => startDaily(), progress: () => showProgress(), sharestats: () => showShareStats(), tricks: () => showTricks(), howto: () => showIntro(),
   plus: () => buy('plus'), plusinfo: () => openMenu(), ranks: () => showRanks(),
   sound: () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); openMenu(); },
   cb: () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); openMenu(); },
@@ -1908,7 +1945,7 @@ function showLegal() {
     <h3>Who makes this</h3>
     <p>Lemon Queens is designed, developed and published by ${P.name}${P.address ? ', ' + P.address : ''}, a Belgian business registered with the Crossroads Bank for Enterprises under enterprise and VAT number ${P.ebn}. As required by Belgian and European law, the publisher can be reached in writing for questions about the game, this notice or your personal data at ${P.email}; we read it, but please allow some time for an answer.</p>
     <h3>Your privacy</h3>
-    <p>The game has no accounts, no tracking and no analytics. Your rank, zest, times, settings and unlocks are kept only on this device, in your browser's storage, and never sent to us. Clearing your browser data or "Start over from Lime" resets your rank.</p>
+    <p>The game has no accounts, no tracking and no analytics. Your rank, zest, times, settings and unlocks are kept only on this device, in your browser's storage, and never sent to us. If you tap "Share my stats", you first see the exact anonymous summary (no name, no ID), and it only goes where you choose to share it. Clearing your browser data or "Start over from Lime" resets your rank.</p>
     <p>The game is served by our web host, OVH (France), with a copy on GitHub Pages. Like any web server, they may log your IP address for security. The game itself sends nothing back. Ads in this beta are our own sample, so no ad network sees you.</p>
     <p>Under the GDPR you can ask us anything about your data in writing at the address above, and complain to the Belgian Data Protection Authority (dataprotectionauthority.be).</p>
     <h3>Beta</h3>
@@ -1958,8 +1995,9 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
+S.tel.opens++; save();
 hud();
 if (!S.seenIntro || !resumeGame()) newPuzzle();
 if (!S.seenIntro) showIntro(maybeTeach);
