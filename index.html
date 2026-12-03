@@ -168,6 +168,8 @@ header { display: flex; align-items: center; gap: 10px; position: relative; z-in
 .brand span { color: var(--lemon); }
 .stats { margin-left: auto; display: flex; gap: 6px; }
 .stat { background: var(--grove-2); border-radius: 10px; padding: 3px 8px; text-align: center; min-width: 44px; }
+.stat b svg { width: 20px; height: 22px; display: block; margin: 0 auto; }
+.rankbar { height: 10px; border-radius: 5px; background: rgba(0,0,0,.25); overflow: hidden; } .rankbar span { display: block; height: 100%; background: var(--lemon); border-radius: 5px; }
 .stat b { display: block; font-family: var(--display); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat.time { min-width: 52px; }
 .stat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -328,11 +330,6 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .setrow i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
 .setrow[aria-checked="true"] i { background: var(--peel, #c9a800); } .setrow[aria-checked="true"] i::after { transform: translateX(16px); background: var(--ink, #10241a); }
 #ovBody > .btn.offer { width: 100%; }
-.lvband { display: flex; flex-direction: column; gap: 4px; } .lvband .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.lvs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.lv { position: relative; aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--grove-3); color: var(--pith); font: 700 16px var(--display); box-shadow: inset 0 0 0 1px rgba(255,248,220,.1); }
-.lv[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--lemon); color: var(--lemon); } .lv[aria-disabled="true"] { opacity: .35; }
-.lv i, .lvdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lemon); } .lv i { position: absolute; top: 5px; right: 5px; }
 .mfoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; } .mfoot .linkbtn { font-size: 12px; font-weight: 600; color: var(--muted); text-decoration-color: rgba(255,248,220,.25); }
 .legal p { font-size: 13.5px; } .legal h3 { font-size: 15px; margin: 14px 0 4px; }
 .card .foot { font-size: 13px; line-height: 1.4; color: var(--muted); }
@@ -384,7 +381,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   <header>
     <h1 class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Lemon <span>Queens</span></h1>
     <div class="stats">
-      <div class="stat"><b id="sLevel">1</b><small id="sLevelL">Level</small></div>
+      <div class="stat"><b id="sLevel"></b><small id="sLevelL">Rank</small></div>
       <div class="stat time"><b id="sTime">0:00</b><small>Time</small></div>
     </div>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">
@@ -648,22 +645,35 @@ function pickPuzzle(n, allowWhatIf, target, seed = (Math.random() * 4294967296) 
   return pz;
 }
 
-// The early-level ramp: the hardest step a level may need (grade weights) and how hard a pick it may get.
-// A new trick shows up on its teaching level, then waits a couple of levels before it turns up again on its own.
-// From level 19 on, only the player's skill decides.
-// Weights: 1 patch in a line, 2 crowd-out, 3 two-patch lock, 6 three-patch lock, 8 what-if, 10 four-patch lock.
+/* ---------- Fruit ranks ----------
+   Progress is a rank, like a belt: each rank mixes grid sizes and its own band of tricks, so a hard 5×5 and an easy 8×8
+   can sit in the same rank. Zest from solving fills the rank bar; fast, hint-free solves fill it sooner. */
 const TRICK_W = { 'Last spot': 0, 'Patch in a line': 1, 'Crowd-out': 2, 'Two-patch lock': 3, 'Three-patch lock': 6, 'What-if': 8, 'Four-patch lock': 10 };
-const RAMP_W = [1, 1, 2, 2, 3, 2, 3, 6, 3, 6, 8, 6, 6, 10, 8, 8, 10, 10]; // levels 1-18
-const rampCap = (level) => (level > RAMP_W.length ? 1 : Math.min(1, 0.15 + 0.05 * (level - 1)));
-function pickFor(level, skill) {
-  const n = sizeFor(level);
-  // Shown aptitude (a high skill over 3+ solves) lets the puzzles grow harder inside the same grid size:
-  // a higher pick, and every trick taught so far instead of only the older ones.
-  const proven = S.skillHist.length >= 3, strong = proven && skill >= 1.15, good = proven && skill >= 1.0;
-  const target = Math.min(rampCap(level) + (strong ? 0.4 : good ? 0.2 : 0), (skill - 0.6) / 0.8);
-  if (level > RAMP_W.length) return pickPuzzle(n, true, target);
-  const taughtW = Math.max(0, ...Object.entries(TRICKS).filter(([, t]) => t.level <= level).map(([k]) => TRICK_W[k]));
-  const maxW = strong ? Math.max(RAMP_W[level - 1], taughtW) : RAMP_W[level - 1], t0 = performance.now(), batch = [];
+const RANKS = [
+  { id: 'lime', name: 'Lime', sizes: [5, 5, 6], tricks: ['Last spot', 'Patch in a line'], need: 100 },
+  { id: 'lemon', name: 'Lemon', sizes: [5, 6, 6, 7], tricks: ['Crowd-out', 'Two-patch lock'], need: 160 },
+  { id: 'mandarin', name: 'Mandarin', sizes: [5, 6, 7, 7], tricks: ['Three-patch lock'], need: 240 },
+  { id: 'blood', name: 'Blood orange', sizes: [6, 7, 8], tricks: ['What-if'], need: 320 },
+  { id: 'grapefruit', name: 'Grapefruit', sizes: [7, 8, 9], tricks: ['Four-patch lock'], need: 400 },
+  { id: 'golden', name: 'Golden lemon', sizes: [8, 9, 9], tricks: [], need: Infinity },
+];
+const LEARNING_RANKS = 3; // Lime, Lemon and Mandarin: Easy peel is free here
+const rankOf = (trick) => RANKS.findIndex((r) => r.tricks.includes(trick));
+// How far along the rank bar (0-1). Replaying a rank you already passed counts as well along it.
+const rankProgress = (r) => (r < S.rank ? 0.8 : Math.min(1, S.rz / RANKS[r].need));
+// Tricks a puzzle may need: everything taught so far from this rank and below.
+function allowedW(r) {
+  return Math.max(0, ...Object.keys(TRICK_W).filter((t) => rankOf(t) <= r && rankOf(t) >= 0 && S.taught.includes(t)).map((t) => TRICK_W[t]));
+}
+function pickRank(r, skill) {
+  const R = RANKS[r], p = r === RANKS.length - 1 ? 1 : rankProgress(r);
+  // Smaller grids early in a rank, the whole mix later.
+  const k = Math.max(1, Math.ceil(R.sizes.length * (0.4 + 0.6 * p)));
+  const n = R.sizes[Math.floor(Math.random() * k)];
+  // Aptitude moves the pick within the rank: proven fast solvers get harder boards, slower players gentler ones.
+  const proven = S.skillHist.length >= 3, apt = !proven ? 0 : skill >= 1.15 ? 0.25 : skill >= 1.0 ? 0.1 : skill < 0.75 ? -0.15 : 0;
+  const target = Math.max(0, Math.min(1, 0.1 + 0.6 * p + apt));
+  const maxW = allowedW(r), t0 = performance.now(), batch = [];
   let best = null;
   for (let i = 0; batch.length < 8 && performance.now() - t0 < 700; i++) {
     const pz = generate(n, (Math.random() * 4294967296) >>> 0, 150, maxW >= 8);
@@ -673,7 +683,16 @@ function pickFor(level, skill) {
   }
   if (!batch.length) return best || pickPuzzle(n, false, 0);
   batch.sort((a, b) => a.grade.score - b.grade.score);
-  return batch[Math.round(Math.max(0, Math.min(1, target)) * (batch.length - 1))];
+  return batch[Math.round(target * (batch.length - 1))];
+}
+// The next trick this rank should teach: tricks are spread along the rank bar.
+function nextTrick(r) {
+  const R = RANKS[r], p = rankProgress(r);
+  for (let r0 = 0; r0 <= r; r0++) for (const [i, t] of RANKS[r0].tricks.entries()) {
+    if (S.taught.includes(t)) continue;
+    if (r0 < r || p >= i / RANKS[r0].tricks.length) return t;
+  }
+  return null;
 }
 
 // Which placed lemons break a rule, and is the grid solved?
@@ -893,36 +912,34 @@ const store = {
 const saved = store.get();
 // v35: points became zest at a smaller scale (old scores divided by 25, once).
 if (saved.scoreV !== 2) { saved.score = Math.round((saved.score || 0) / 25); saved.best = Math.round((saved.best || 0) / 25); saved.zest = saved.best; }
+// v38: levels became fruit ranks. An old level maps to the rank with the same grid sizes, once.
+if (saved.rank == null) { const L = saved.level || 1; saved.rank = saved.play = L <= 3 ? 0 : L <= 7 ? 1 : L <= 12 ? 2 : L <= 18 ? 3 : 4; saved.solves = Math.max(0, L - 1); }
 const S = {
-  level: saved.level || 1, maxLevel: Math.max(saved.maxLevel || 1, saved.level || 1), score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, fruit: saved.fruit || 'lemon', peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ maxLevel: S.maxLevel, scoreV: 2, zest: S.zest, fruit: S.fruit, level: S.level, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; S.zest += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
-/* Zest unlocks fruit: the crowned lemon on the board can become another citrus. Looks only, never an advantage. */
-const FRUITS = [
-  { id: 'lemon', name: 'Lemon', need: 0 },
-  { id: 'lime', name: 'Lime', need: 150 },
-  { id: 'mandarin', name: 'Mandarin', need: 400 },
-  { id: 'blood', name: 'Blood orange', need: 800 },
-  { id: 'grapefruit', name: 'Grapefruit', need: 1500 },
-  { id: 'golden', name: 'Golden lemon', need: 3000 },
-];
 const fruitSVG = (id) => `<svg class="fruit-${id}" aria-hidden="true"><use href="#logo"/></svg>`;
-function applyFruit() { FRUITS.forEach((f) => board.classList.toggle('fruit-' + f.id, f.id === S.fruit && f.id !== 'lemon')); }
-function showFruits() {
-  const next = FRUITS.find((f) => f.need > S.zest);
-  overlay('Fruit bowl', `<p>You've squeezed out <b>${S.zest} zest</b>.${next ? ` ${next.name} ripens at ${next.need}.` : ' Every fruit is yours!'}</p>
-    <div class="fruits">${FRUITS.map((f) => { const ok = S.zest >= f.need;
-      return `<button data-fruit="${f.id}" aria-pressed="${f.id === S.fruit}" class="${ok ? '' : 'locked'}"${ok ? '' : ' aria-disabled="true"'}>${fruitSVG(f.id)}${f.name}<small>${ok ? (f.id === S.fruit ? 'on the board' : 'tap to use') : `${f.need} zest`}</small></button>`; }).join('')}</div>
-    <p class="dim">Zest comes from solving (faster and hint-free gives more), the daily lemon and the squeeze round.</p>`,
+// The crowned fruit on the board is the rank being played.
+function applyFruit() { RANKS.forEach((R, i) => board.classList.toggle('fruit-' + R.id, i === S.play && R.id !== 'lemon')); }
+const rankBar = () => S.rank >= RANKS.length - 1 ? `<p class="dim">Top rank: every puzzle is a full squeeze.</p>`
+  : `<div class="rankbar" role="img" aria-label="${S.rz} of ${RANKS[S.rank].need} zest to ${RANKS[S.rank + 1].name}"><span style="width:${Math.round(100 * Math.min(1, S.rz / RANKS[S.rank].need))}%"></span></div><p class="dim">${S.rz} / ${RANKS[S.rank].need} zest to <b>${RANKS[S.rank + 1].name}</b></p>`;
+// Rank picker: play any rank you have earned, a fresh puzzle each time.
+function showRanks() {
+  overlay('Fruit ranks', `<p>Each rank is a band of puzzles with its own tricks and a mix of grid sizes. Zest fills the bar; fast, hint-free solves fill it sooner.</p>
+    ${rankBar()}
+    <div class="fruits">${RANKS.map((R, i) => { const ok = i <= S.rank;
+      return `<button data-rank="${i}" aria-pressed="${i === S.play}" class="${ok ? '' : 'locked'}"${ok ? '' : ' aria-disabled="true"'}>${fruitSVG(R.id)}${R.name}<small>${!ok ? 'not yet' : i === S.play ? 'playing' : 'tap to play'}</small></button>`; }).join('')}</div>
+    <p class="dim">Playing an earlier rank gives fresh puzzles and zest; the bar only fills in your top rank.</p>`,
     [['Back', openMenu, true]], '', openMenu);
 }
-function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').textContent = d ? 'Daily' : S.level; $('#sLevelL').textContent = d ? 'Lemon' : 'Level'; $('#sTime').textContent = fmtTime(S.elapsed); }
+function playRank(r) {
+  if (r > S.rank) return;
+  S.play = r; S.stash = null; save(); clearGame(); closeOverlay(); newPuzzle(); hud();
+}
+function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').innerHTML = d ? 'Daily' : fruitSVG(RANKS[S.play].id); $('#sLevelL').textContent = d ? 'Lemon' : 'Rank'; $('#sLevel').title = d ? '' : RANKS[S.play].name; $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-// Grid size by level, the same for every player: time to learn before the grid grows.
-// 5×5 levels 1-3, 6×6 4-7, 7×7 8-12, 8×8 13-18, 9×9 from 19.
-const sizeFor = (level) => (level <= 3 ? 5 : level <= 7 ? 6 : level <= 12 ? 7 : level <= 18 ? 8 : 9);
 // Skill: 1.0 = solving at par time with no hints. Par times are first guesses, to tune with play data.
 const PAR = { 5: 60, 6: 120, 7: 200, 8: 300, 9: 420 };
 const skillName = (k) => (k < 0.75 ? 'Relaxed' : k < 1.05 ? 'Steady' : k < 1.3 ? 'Zesty' : 'Tough');
@@ -978,16 +995,16 @@ function saveGame() {
 }
 function gameState() {
   const { n, reg, answer, daily } = S.puzzle;
-  return { v: 1, level: S.level, puzzle: { n, reg, answer, daily }, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
+  return { v: 1, rank: S.play, puzzle: { n, reg, answer, daily }, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
 }
 function writeGame(g) { try { localStorage.setItem(GAME_KEY, JSON.stringify(g)); } catch (e) { /* storage blocked */ } }
 function clearGame() { try { localStorage.removeItem(GAME_KEY); } catch (e) { /* storage blocked */ } }
 function loadGame() {
   try {
     const g = JSON.parse(localStorage.getItem(GAME_KEY) || 'null');
-    if (!g || g.v !== 1 || g.level !== S.level || !g.puzzle || g.puzzle.n !== sizeFor(S.level)) return null;
+    if (!g || g.v !== 1 || g.rank !== S.play || !g.puzzle) return null;
     // A daily board from another day, or one already solved: go back to the level puzzle that was set aside.
-    if (g.puzzle.daily && (g.puzzle.daily !== dayKey() || S.daily.done[g.puzzle.daily])) return g.stash && g.stash.level === S.level ? g.stash : null;
+    if (g.puzzle.daily && (g.puzzle.daily !== dayKey() || S.daily.done[g.puzzle.daily])) return g.stash && g.stash.rank === S.play ? g.stash : null;
     if (!g.marks.flat().some((v) => v) && g.elapsed < 5000) return g.stash ? g : null; // nothing worth continuing
     return g;
   } catch (e) { return null; }
@@ -1033,19 +1050,17 @@ function resume() {
   if ($('#overlay').hidden && $('#ad').hidden && (S.phase === 'solved' || S.phase === 'squeezed') && S.reopen) S.reopen();
 }
 $('#ovBody').addEventListener('click', (e) => {
-  const lv = e.target.closest('[data-level]'); if (lv) { playLevel(+lv.dataset.level); return; }
+  const rk = e.target.closest('[data-rank]'); if (rk) { playRank(+rk.dataset.rank); return; }
   const m = e.target.closest('[data-menu]');
   if (m && MENU_ACT[m.dataset.menu]) { const k = m.dataset.menu; if (!['sound', 'cb', 'nudge', 'cap'].includes(k)) closeOverlay(); MENU_ACT[k](); resume(); return; }
-  if (e.target.closest('[data-go="fruit"]')) { closeOverlay(); showFruits(); return; }
-  const f = e.target.closest('[data-fruit]');
-  if (f) { const fr = FRUITS.find((x) => x.id === f.dataset.fruit); if (fr && S.zest >= fr.need) { S.fruit = fr.id; save(); applyFruit(); SFX.place(); showFruits(); } return; }
+  if (e.target.closest('[data-go="ranks"]')) { closeOverlay(); showRanks(); return; }
   const t = e.target.closest('[data-trick]'); if (!t) return;
   showTrick(t.dataset.trick); // closing it brings the result card back (resume)
 });
 $('#ovFoot').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (!go) return;
   closeOverlay();
-  ({ progress: showProgress, daily: startDaily, fruit: showFruits, legal: showLegal, restart: confirmRestart,
+  ({ progress: showProgress, daily: startDaily, ranks: showRanks, legal: showLegal, restart: confirmRestart,
      resetbeta: () => { S.ownsPeel = S.ownsPlus = false; S.peelTrial = 2; save(); openMenu(); } }[go.dataset.go] || openMenu)();
 });
 $('#overlay').addEventListener('click', (e) => {
@@ -1139,22 +1154,21 @@ function showIntro(then) {
 // Some levels introduce one trick: a card explains it, and the puzzle is built so that trick is its key move.
 // Diagram marks: z = look here, * = the answer (cross it, or the lemon for Last spot), x = crossed, L = lemon, ? = imagined lemon.
 const TRICKS = {
-  'Last spot': { level: 1, tip: 'When a row, column or patch has <b>only one free square left</b>, its lemon goes there.',
+  'Last spot': { size: 5, tip: 'When a row, column or patch has <b>only one free square left</b>, its lemon goes there.',
     reg: ['aabb', 'aabb', 'ccdd', 'ccdd'], marks: ['x*..', 'xx..', '....', '....'], lemon: true },
-  'Patch in a line': { level: 2, tip: 'If a patch only has free squares in <b>one row</b>, that row\'s lemon must be in the patch. <b>Cross out the rest of the row.</b> The same works for columns.',
+  'Patch in a line': { size: 5, tip: 'If a patch only has free squares in <b>one row</b>, that row\'s lemon must be in the patch. <b>Cross out the rest of the row.</b> The same works for columns.',
     reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz**', '....', '....', '....'] },
-  'Crowd-out': { level: 3, tip: 'Picture a lemon on a square. If it would <b>touch or share a line with every free square</b> of some row, column or patch, that one would have no room left. <b>Cross the square out.</b>',
+  'Crowd-out': { size: 5, tip: 'Picture a lemon on a square. If it would <b>touch or share a line with every free square</b> of some row, column or patch, that one would have no room left. <b>Cross the square out.</b>',
     reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz..', '*...', '....', '....'] },
-  'Two-patch lock': { level: 5, tip: 'If <b>two patches</b> only fit in the <b>same two rows</b>, those two rows\' lemons belong to them. <b>Cross out every other square in those rows.</b> Works with columns too.',
+  'Two-patch lock': { size: 6, tip: 'If <b>two patches</b> only fit in the <b>same two rows</b>, those two rows\' lemons belong to them. <b>Cross out every other square in those rows.</b> Works with columns too.',
     reg: ['aabcc', 'abbcc', 'ddddc', 'deeec', 'deeec'], marks: ['zzz**', 'zzz**', '.....', '.....', '.....'] },
-  'Three-patch lock': { level: 8, tip: 'The lock grows: if <b>three patches</b> only fit in the <b>same three rows</b> (or columns), the other squares in those lines are out.',
+  'Three-patch lock': { size: 7, tip: 'The lock grows: if <b>three patches</b> only fit in the <b>same three rows</b> (or columns), the other squares in those lines are out.',
     reg: ['aabbd', 'acbbd', 'accdd', 'eeedd', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzz**', '.....', '.....'] },
-  'What-if': { level: 11, tip: 'Stuck with no easy move? <b>Imagine a lemon</b> on a square and follow the moves it forces. If some row, column or patch ends up with no room, the lemon can\'t go there: <b>cross it out.</b>',
+  'What-if': { size: 7, tip: 'Stuck with no easy move? <b>Imagine a lemon</b> on a square and follow the moves it forces. If some row, column or patch ends up with no room, the lemon can\'t go there: <b>cross it out.</b>',
     reg: ['aabb', 'cabb', 'ccdd', 'ccdd'], marks: ['zz..', '.z?.', '....', '....'] },
-  'Four-patch lock': { level: 14, tip: 'The biggest lock: <b>four patches</b> squeezed into <b>four rows</b> (or columns). Count the patches that live only in a band of lines.',
+  'Four-patch lock': { size: 8, tip: 'The biggest lock: <b>four patches</b> squeezed into <b>four rows</b> (or columns). Count the patches that live only in a band of lines.',
     reg: ['aabbe', 'acbbe', 'accde', 'acdde', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzzz*', 'zzzz*', '.....'] },
 };
-const TEACH_AT = Object.fromEntries(Object.entries(TRICKS).map(([name, t]) => [t.level, name]));
 function trickSVG(name, px = 120) {
   const t = TRICKS[name], n = t.reg.length, reg = t.reg.map((r) => [...r].map((c) => c.charCodeAt(0) - 97));
   let out = `<svg width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" aria-hidden="true">`;
@@ -1189,10 +1203,14 @@ function showTrick(name) {
   overlay(name, `${TRICKS[name] ? `<div class="fig"><figure>${trickSVG(name)}</figure></div><p>${TRICKS[name].tip}</p>` : ''}<p class="dim">Key move in ${S.badges[name] || 0} of your puzzles.</p>`,
     [['Back', null, true]], '', true);
 }
-// A fruit that ripened with this solve.
-function unlockLine(before) {
-  const f = FRUITS.filter((x) => x.need > before && x.need <= S.zest).pop();
-  return f ? `<p class="unlock">${fruitSVG(f.id)}<span>New fruit ripened: <b>${f.name}</b>. <button class="linkbtn" data-go="fruit">Fruit bowl</button></span></p>` : '';
+// Zest fills the bar of your top rank; a full bar moves you up.
+function fillRank(pts) {
+  if (S.play !== S.rank || S.rank >= RANKS.length - 1) return '';
+  S.rz += pts;
+  if (S.rz < RANKS[S.rank].need) return '';
+  S.rz = 0; S.rank++; S.play = S.rank; SFX.level();
+  const R = RANKS[S.rank];
+  return `<p class="unlock">${fruitSVG(R.id)}<span>Rank up: <b>${R.name}</b>!${R.tricks.length ? ` New tricks ripen along this rank.` : ' The top of the tree.'} <button class="linkbtn" data-go="ranks">Ranks</button></span></p>`;
 }
 // The key move of a solved puzzle earns its badge (plain rule-outs don't count).
 function keyBadge() {
@@ -1217,12 +1235,12 @@ const board = $('#board');
 let cells = [];
 
 function newPuzzle(saved) {
-  const n = sizeFor(S.level);
-  // Difficulty adapts to skill: a Relaxed player gets the easiest of a batch, a Tough player the hardest.
-  const trick = !saved && TEACH_AT[S.level], taught = trick && pickTeaching(n, trick);
+  // A trick that is due gets a puzzle built around it; otherwise the rank picks one, adapted to skill.
+  const trick = !saved && nextTrick(S.play), taught = trick && pickTeaching(Math.max(TRICKS[trick].size, RANKS[S.play].sizes[0]), trick);
   if (taught) taught.teach = trick;
   if (!saved) S.stash = null;
-  S.puzzle = saved || taught || pickFor(S.level, S.skill);
+  S.puzzle = saved || taught || pickRank(S.play, S.skill);
+  const n = S.puzzle.n;
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
@@ -1354,19 +1372,19 @@ const lazyBtn = $('#lazyBtn');
 function syncLazy() { lazyBtn.setAttribute('aria-pressed', String(S.lazy)); }
 // Easy peel: free through the teaching levels (1-9), then 2 trial puzzles, then a €0.99 unlock (or part of Plus).
 // It starts switched on for levels 1-2, so new players focus on the rules. During the family beta every unlock is free.
-const PEEL_FREE_TO = 14; // through the last teaching level (T, 2026-12-03)
-const peelFree = () => S.level <= PEEL_FREE_TO;
+const peelFree = () => S.play < LEARNING_RANKS;
+const PEEL_FREE_TXT = 'free in the Lime, Lemon and Mandarin ranks';
 const peelOpen = () => S.ownsPeel || S.ownsPlus || peelFree() || S.peelTrial > 0 || S.peelPass;
-const trialCounts = (lvl) => S.peelUsed && !S.ownsPeel && !S.ownsPlus && lvl > PEEL_FREE_TO && S.peelTrial > 0;
+const trialCounts = () => S.peelUsed && !S.ownsPeel && !S.ownsPlus && !peelFree() && S.peelTrial > 0;
 // Level 1: switch it on once. Level 3: switch it off once, and say so (returns true when the note is due).
 function peelStart() {
-  if (S.peelAuto === 0 && S.level <= 2) { S.peelAuto = 1; S.lazy = true; save(); syncLazy(); }
-  else if (S.peelAuto === 1 && S.level >= 3) { S.peelAuto = 2; const was = S.lazy; S.lazy = false; save(); syncLazy(); return was || true; }
+  if (S.peelAuto === 0 && S.solves < 2) { S.peelAuto = 1; S.lazy = true; save(); syncLazy(); }
+  else if (S.peelAuto === 1 && S.solves >= 2) { S.peelAuto = 2; const was = S.lazy; S.lazy = false; save(); syncLazy(); return was || true; }
   return false;
 }
 function peelNote(then) {
   overlay('Peel it yourself?',
-    `<p>Easy peel was on for your first puzzles: every lemon you placed crossed out the squares it rules out.</p><p>It's off now, so you see the crosses for yourself. Tap <b>Easy peel</b> any time to switch it back on. It's free up to level ${PEEL_FREE_TO}.</p>`,
+    `<p>Easy peel was on for your first puzzles: every lemon you placed crossed out the squares it rules out.</p><p>It's off now, so you see the crosses for yourself. Tap <b>Easy peel</b> any time to switch it back on. It's ${PEEL_FREE_TXT}.</p>`,
     [['Got it', then, true]], '', false);
 }
 let toastTimer = null;
@@ -1396,7 +1414,7 @@ lazyBtn.addEventListener('click', () => {
   S.lazy = !S.lazy; save(); syncLazy(); if (S.puzzle) renderBoard(); S.lazy ? SFX.mark() : SFX.unmark();
   if (S.lazy) {
     S.peelUsed = true;
-    if (!S.ownsPeel && !S.ownsPlus && peelFree()) toast(`<strong>Easy peel</strong> is free up to level ${PEEL_FREE_TO}.`);
+    if (!S.ownsPeel && !S.ownsPlus && peelFree()) toast(`<strong>Easy peel</strong> is ${PEEL_FREE_TXT}.`);
     else if (!S.ownsPeel && !S.ownsPlus) toast(`<strong>Easy peel free trial:</strong> ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left, counting this one.`);
   }
 });
@@ -1591,12 +1609,13 @@ document.addEventListener('keydown', (e) => {
 function puzzleSolved() {
   if (S.puzzle.daily) return dailySolved();
   S.phase = 'solved'; clearGame();
-  const n = S.puzzle.n, done = S.level;
-  if (trialCounts(done)) S.peelTrial--;
+  const n = S.puzzle.n;
+  if (trialCounts()) S.peelTrial--;
+  S.solves++;
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
-  const speed = Math.max(0, Math.round((par - secs) / par * 5));
-  const pts = 10 + 2 * (n - 5) + speed + (S.hints || S.peeks ? 0 : 3); // 10 to 26 zest
-  const zest0 = S.zest; addScore(pts); S.sq.offered++;
+  const speed = Math.max(0, Math.round((par - secs) / par * 10));
+  const pts = 8 + 2 * (n - 5) + speed + (S.hints || S.peeks ? 0 : 4); // 8 to 30 zest: quick, clean solves climb faster
+  addScore(pts); S.sq.offered++;
   // Stats per grid size, and the skill rating (a moving average of par / time, less for each hint).
   const st = S.stats[n] || (S.stats[n] = { solved: 0, best: 0, recent: [], clean: 0 });
   const newBest = !st.best || S.elapsed < st.best;
@@ -1608,15 +1627,15 @@ function puzzleSolved() {
   S.skill = Math.round((S.skill * 0.75 + perf * 0.25) * 1000) / 1000;
   S.skillHist = S.skillHist.concat(S.skill).slice(-30);
   const timeLine = `<p class="winline">Time <b>${fmtTime(S.elapsed)}</b>${newBest ? (prevBest ? ` · <span class="newbest">new best!</span>` : '') : ` · best ${fmtTime(st.best)}`} · <span class="pts">+${pts} zest</span></p>`;
-  const keyLine = keyBadge() + unlockLine(zest0);
-  S.level++; S.maxLevel = Math.max(S.maxLevel, S.level); save(); hud();
+  const keyLine = keyBadge() + fillRank(pts) + (S.play === S.rank ? rankBar() : '');
+  save(); hud(); applyFruit();
   board.classList.add('solved');
   cells.forEach((c, i) => { c.style.animationDelay = `${((i % n) + Math.floor(i / n)) * 35}ms`; });
   SFX.solve(); buzz([20, 50, 20, 50, 40]);
-  const k = seededRowsFor(done, n), next = sizeFor(S.level);
+  const k = seededRowsFor();
   const cheers = ['Zest in show!', 'Pith perfect!', 'You\'re the zest!', 'Lemon-credible!', 'Squeeze the day!', 'Main squeeze!', 'Citrus-ly good!', 'Sublime!', 'Simply the zest!'];
-  const showSolved = () => overlay(`Level ${done}: ${cheers[(done - 1) % cheers.length]}`,
-    `${timeLine}${keyLine}${next !== n ? `<p class="dim">Next up: ${next === 8 ? 'an' : 'a'} ${next} × ${next} grid.</p>` : ''}`,
+  const showSolved = () => overlay(cheers[(S.solves - 1) % cheers.length],
+    `${timeLine}${keyLine}`,
     // Next puzzle always comes first; the squeeze lights up when the jug is empty.
     [['Next puzzle', newPuzzle, true],
      [S.ownsPlus ? 'Bonus squeeze for zest' : S.hintsLeft >= JUG ? 'Squeeze for zest (jug full)' : `Squeeze for lemon-aid (jug ${S.hintsLeft}/${JUG})`, startDrop, false, S.hintsLeft === 0 && !S.ownsPlus ? 'hot' : '', 'glass']],
@@ -1632,12 +1651,13 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 const dayName = (k) => new Date(k + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 function hashStr(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 // Deterministic: a fixed number of tries per seed (no time limit), so every device builds the same board.
-function dailyPuzzle(n, day) {
-  const seed = hashStr(`lemon-${day}-${n}`), batch = [];
+function dailyPuzzle(r, day) {
+  const R = RANKS[r], n = R.sizes[Math.floor(R.sizes.length / 2)], maxW = Math.max(...Object.keys(TRICK_W).filter((t) => rankOf(t) >= 0 && rankOf(t) <= r).map((t) => TRICK_W[t]));
+  const seed = hashStr(`lemon-${day}-${R.id}`), batch = [];
   // The middle one of 5 fair boards: not a giveaway, not a brick wall.
   for (let i = 0; i < 400 && batch.length < 5; i++) {
-    const pz = generate(n, (seed + i * 7919) >>> 0, 1e9, n >= 7, 40);
-    if (pz && pz.unique && pz.grade && pz.grade.reveal === 0) batch.push(pz);
+    const pz = generate(n, (seed + i * 7919) >>> 0, 1e9, maxW >= 8, 40);
+    if (pz && pz.unique && pz.grade && pz.grade.reveal === 0 && pz.grade.keyW <= maxW) batch.push(pz);
   }
   if (!batch.length) batch.push(generate(n, seed, 1e9, true, 2000));
   batch.sort((a, b) => a.grade.score - b.grade.score);
@@ -1648,25 +1668,25 @@ function startDaily() {
   if (S.phase === 'drop' || S.phase === 'squeezed') return toast('Finish your squeeze first, then the daily lemon is waiting in the menu.');
   if (S.puzzle && S.puzzle.daily === day && S.phase === 'puzzle') return closeOverlay();
   if (done) return dailyCard(day, false);
-  const n = sizeFor(S.level);
+  const r = S.rank;
   overlay('Daily lemon',
-    `<p><b>A lemon a day keeps the boredom away.</b></p><p>${dayName(day)}: one ${n} × ${n} board, the same for everyone at your grid size. It's worth 10 zest and leaves your level as it is; mostly it's about the streak${S.daily.streak ? ` (now <b>${S.daily.streak}</b> day${S.daily.streak > 1 ? 's' : ''})` : ''}.</p>`,
+    `<p><b>A lemon a day keeps the boredom away.</b></p><p>${dayName(day)}: one board, the same for everyone in the ${RANKS[r].name} rank. It's worth 10 zest; mostly it's about the streak${S.daily.streak ? ` (now <b>${S.daily.streak}</b> day${S.daily.streak > 1 ? 's' : ''})` : ''}.</p>`,
     [['Start', () => {
       // A level puzzle in progress is set aside and comes back afterwards.
       const stash = S.phase === 'puzzle' && S.puzzle && !S.puzzle.daily && (S.marks.flat().some((v) => v) || S.elapsed > 5000) ? gameState() : null;
-      newPuzzle(dailyPuzzle(n, day)); S.stash = stash; hud(); saveGame();
+      newPuzzle(dailyPuzzle(r, day)); S.stash = stash; hud(); saveGame();
     }, true], ['Not now', null]], '', true);
 }
 function dailySolved() {
   const day = S.puzzle.daily, n = S.puzzle.n;
   S.phase = 'solved';
-  if (trialCounts(S.level)) S.peelTrial--;
+  if (trialCounts()) S.peelTrial--;
   const D = S.daily, y = new Date(); y.setDate(y.getDate() - 1);
   if (!D.done[day]) {
     D.streak = D.last === dayKey(y) ? D.streak + 1 : D.last === day ? D.streak : 1;
     D.best = Math.max(D.best || 0, D.streak); D.last = day;
-    const z0 = S.zest; addScore(10);
-    D.done[day] = { n, t: Math.round(S.elapsed), hints: S.hints, badge: keyBadge() + unlockLine(z0) };
+    addScore(10);
+    D.done[day] = { n, rank: RANKS[S.rank].name, t: Math.round(S.elapsed), hints: S.hints, badge: keyBadge() };
     D.done = Object.fromEntries(Object.entries(D.done).slice(-30));
   }
   save();
@@ -1679,7 +1699,7 @@ function dailySolved() {
 }
 function dailyShare(day) {
   const r = S.daily.done[day];
-  return `🍋 Lemon Queens daily · ${dayName(day)} · ${r.n}×${r.n} · ${fmtTime(r.t)} · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}\nA lemon a day keeps the boredom away!\n${location.origin}${location.pathname}`;
+  return `🍋 Lemon Queens daily · ${dayName(day)} · ${r.rank || `${r.n}×${r.n}`} · ${fmtTime(r.t)} · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}\nA lemon a day keeps the boredom away!\n${location.origin}${location.pathname}`;
 }
 function dailyCard(day, fresh) {
   const r = S.daily.done[day], D = S.daily;
@@ -1687,7 +1707,7 @@ function dailyCard(day, fresh) {
     `<p class="winline">Time <b>${fmtTime(r.t)}</b> · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}</p>${fresh ? r.badge || '' : ''}
      <p>${fresh ? '+10 zest. ' : ''}Streak: <b>${D.streak} day${D.streak > 1 ? 's' : ''}</b>${D.best > D.streak ? ` · best ${D.best}` : ''}. ${fresh ? 'A fresh one ripens tomorrow.' : 'Done for today. A fresh one ripens tomorrow.'}</p>`,
     [['Share your time', () => shareDaily(day), true],
-     [S.phase === 'solved' && S.puzzle && S.puzzle.daily ? `Back to level ${S.level}` : 'Back to the game', backToLevel]], '', fresh ? null : true, fresh ? 'solved' : '');
+     ['Back to the game', backToLevel]], '', fresh ? null : true, fresh ? 'solved' : '');
 }
 async function shareDaily(day) {
   const text = dailyShare(day);
@@ -1698,7 +1718,7 @@ async function shareDaily(day) {
 function backToLevel() {
   if (!(S.puzzle && S.puzzle.daily)) return;
   const g = S.stash; S.stash = null;
-  if (g && g.level === S.level) restoreGame(g); else newPuzzle();
+  if (g && g.rank === S.play) restoreGame(g); else newPuzzle();
   hud();
 }
 
@@ -1715,7 +1735,7 @@ function takePiece() {
 
 function startDrop() {
   const p = S.puzzle, W = p.n, H = p.n + 6;
-  const k = seededRowsFor(S.level - 1, p.n);
+  const k = seededRowsFor();
   const grid = seedRows(p, k, W, H), pulp = k === 1;
   if (pulp) addPulp(grid, p.answer[p.n - 1]);
   S.drop = { W, H, grid, holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2 + (pulp ? 2 : 0), bag: [], piece: null, next: 0 };
@@ -1975,45 +1995,31 @@ $('#menuBtn').addEventListener('click', () => {
 });
 function openMenu() {
   const today = S.daily.done[dayKey()], keep = S.daily.streak && S.daily.last === dayKey(new Date(Date.now() - 864e5));
-  const ripe = FRUITS.filter((f) => S.zest >= f.need).length, learned = Object.keys(TRICKS).filter((k) => S.taught.includes(k)).length;
+  const learned = Object.keys(TRICKS).filter((k) => S.taught.includes(k)).length;
   const tile = (act, icon, name, sub) => `<button class="tile" data-menu="${act}">${icon}<b>${name}</b><small>${sub}</small></button>`;
   const sw = (act, name, on) => `<button class="setrow" data-menu="${act}" role="switch" aria-checked="${on}"><span>${name}</span><i></i></button>`;
-  const n = sizeFor(S.level);
-  overlay(`Level ${S.level}`,
-    `<div class="mhead">${fruitSVG(S.fruit)}<div>${S.zest} zest<small>${n} × ${n} grid · ${skillName(S.skill)} puzzles</small></div></div>
+  const R = RANKS[S.play];
+  overlay(`${R.name} rank`,
+    `<div class="mhead">${fruitSVG(R.id)}<div>${S.zest} zest in all<small>${R.sizes[0]} × ${R.sizes[0]} to ${R.sizes[R.sizes.length - 1]} × ${R.sizes[R.sizes.length - 1]} grids · ${skillName(S.skill)} puzzles</small></div></div>
+     ${S.play === S.rank ? rankBar() : `<p class="dim">Replaying ${R.name}. Your top rank is ${RANKS[S.rank].name}.</p>`}
      <div class="tiles">
        ${tile('daily', '<svg aria-hidden="true"><use href="#lemon"/></svg>', 'Daily lemon', today ? 'Done today ✓' : keep ? `Keep your ${S.daily.streak}-day streak` : 'Fresh today')}
        ${tile('progress', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M10 19V6M16 19v-9M22 19H2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>', 'Your progress', 'Times and skill')}
-       ${tile('fruit', fruitSVG(S.fruit === 'lemon' ? 'lime' : S.fruit), 'Fruit bowl', `${ripe} of ${FRUITS.length} ripe`)}
+       ${tile('ranks', fruitSVG(RANKS[Math.min(S.rank + 1, RANKS.length - 1)].id), 'Fruit ranks', `${S.rank + 1} of ${RANKS.length} earned`)}
        ${tile('tricks', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 9h18M9 3v18" stroke="currentColor" stroke-width="2"/></svg>', 'Lemon tricks', `${learned} of ${Object.keys(TRICKS).length} learned`)}
        ${tile('howto', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5M12 17.3v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>', 'How to play', 'The rules')}
-       ${tile('levels', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V14h5v6M9.5 20V9h5v11M15 20V4h5v16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>', 'Levels', `Replay 1 to ${S.maxLevel}`)}
+       ${S.ownsPlus ? tile('plusinfo', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Yours ✓') : tile('plus', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Free in the beta')}
      </div>
-     ${S.ownsPlus ? '' : '<button class="btn offer" data-menu="plus"><svg class="bi" aria-hidden="true"><use href="#glass"/></svg><span class="ol">Lemon Unlimited<small>Unlimited lemon-aid, no ads</small></span><span class="pr">Free<small>beta</small></span></button>'}
      <div class="mset"><div class="lbl">Settings</div>
        ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Colour-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}${S.ownsPlus ? sw('cap', `Hint challenge (${HINT_CAP} per puzzle)`, S.hintCap) : ''}
      </div>
-     <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is free up to level ${PEEL_FREE_TO}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
+     <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is ${PEEL_FREE_TXT}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
     [['Back to the game', null, true]],
-    `<div class="mfoot"><button class="linkbtn" data-go="restart">Restart from level 1</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
-}
-// Level picker: replay any level reached so far. Progress carries on from the level you pick.
-function showLevels() {
-  const bands = [[5, 1, 3], [6, 4, 7], [7, 8, 12], [8, 13, 18], [9, 19, Math.max(24, S.maxLevel)]];
-  overlay('Levels', `<p class="dim">Pick a level to play it again. You'll carry on from there; levels up to ${S.maxLevel} stay open.</p>
-    ${bands.filter(([, a]) => a <= Math.max(S.maxLevel + 6, 13)).map(([n, a, b]) => `<div class="lvband"><div class="lbl">${n} × ${n}</div><div class="lvs">${
-      Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((l) => l <= S.maxLevel + 6).map((l) => { const t = Object.keys(TRICKS).find((k) => TRICKS[k].level === l);
-        return `<button class="lv" data-level="${l}"${l > S.maxLevel ? ' aria-disabled="true"' : ''}${l === S.level ? ' aria-current="true"' : ''}${t ? ` title="New trick: ${t}"` : ''}>${l}${t ? '<i></i>' : ''}</button>`; }).join('')}</div></div>`).join('')}
-    <p class="dim"><span class="lvdot"></span> = a level that teaches a trick.</p>`,
-    [['Back', openMenu, true]], '', openMenu);
-}
-function playLevel(l) {
-  if (l > S.maxLevel) return;
-  S.level = l; S.stash = null; save(); clearGame(); closeOverlay(); newPuzzle(); hud();
+    `<div class="mfoot"><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
 }
 const MENU_ACT = {
-  daily: () => startDaily(), progress: () => showProgress(), fruit: () => showFruits(), tricks: () => showTricks(), howto: () => showIntro(),
-  plus: () => buy('plus'), levels: () => showLevels(),
+  daily: () => startDaily(), progress: () => showProgress(), tricks: () => showTricks(), howto: () => showIntro(),
+  plus: () => buy('plus'), plusinfo: () => openMenu(), ranks: () => showRanks(),
   sound: () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); openMenu(); },
   cb: () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); openMenu(); },
   nudge: () => { S.nudgeOff = !S.nudgeOff; save(); openMenu(); },
@@ -2028,7 +2034,7 @@ function showLegal() {
     <h3>Who makes this</h3>
     <p>Lemon Queens is designed, developed and published by ${P.name}${P.address ? ', ' + P.address : ''}, a Belgian business registered with the Crossroads Bank for Enterprises under enterprise and VAT number ${P.ebn}. As required by Belgian and European law, the publisher can be reached in writing for questions about the game, this notice or your personal data at ${P.email}; we read it, but please allow some time for an answer.</p>
     <h3>Your privacy</h3>
-    <p>The game has no accounts, no tracking and no analytics. Your level, times, settings and unlocks are kept only on this device, in your browser's storage, and never sent to us. Clearing your browser data or "Restart from level 1" erases them.</p>
+    <p>The game has no accounts, no tracking and no analytics. Your rank, zest, times, settings and unlocks are kept only on this device, in your browser's storage, and never sent to us. Clearing your browser data or "Start over from Lime" resets your rank.</p>
     <p>The game is served by our web host, OVH (France), with a copy on GitHub Pages. Like any web server, they may log your IP address for security. The game itself sends nothing back. Ads in this beta are our own sample, so no ad network sees you.</p>
     <p>Under the GDPR you can ask us anything about your data in writing at the address above, and complain to the Belgian Data Protection Authority (dataprotectionauthority.be).</p>
     <h3>Beta</h3>
@@ -2059,8 +2065,8 @@ function showProgress() {
     [['Back to the game', null, true]], '', true, 'progress');
 }
 function confirmRestart() {
-  overlay('Start fresh-squeezed from level 1?', '<p>You start again at level 1. Your zest, fruit, badges and stats stay.</p>',
-    [['Yes, restart', () => { S.level = 1; S.score = 0; save(); clearGame(); newPuzzle(); }, true], ['Cancel', null]], '', true);
+  overlay('Start fresh-squeezed from Lime?', '<p>You go back to the Lime rank. Your zest total, tricks, badges and stats stay.</p>',
+    [['Yes, start over', () => { S.rank = S.play = 0; S.rz = 0; S.score = 0; save(); clearGame(); newPuzzle(); }, true], ['Cancel', null]], '', true);
 }
 
 /* Touch taps on the puzzle bar and header fire on finger-up. Chrome can drop the click of the
@@ -2078,7 +2084,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, showLevels, playLevel, FRUITS, showFruits, pickFor, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 hud();
 if (!S.seenIntro || !resumeGame()) newPuzzle();
