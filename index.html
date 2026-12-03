@@ -1444,7 +1444,7 @@ const NUDGE_LINES = [
 let lastWiggle = -1e9;
 function checkStuck() {
   if (S.nudgeOff || activeHint || nudging || !S.puzzle) return;
-  if (S.ownsPlus && S.hintCap && S.hints >= HINT_CAP) return; // the player chose the challenge
+  if (capOn() && S.hints >= HINT_CAP) return; // the player chose the challenge
   const wait = Math.min(75, Math.max(20, PAR[S.puzzle.n] / 5)) * 1000, idle = S.elapsed - S.lastMove;
   if (idle < wait) return;
   if (!S.nudged && idle >= wait + 60000) return showNudge();
@@ -1479,11 +1479,14 @@ function addJuice(n) {
 }
 const glasses = (n) => `${n} glass${n === 1 ? '' : 'es'} of lemon-aid`;
 const HINT_CAP = 3; // Lemon Unlimited's optional challenge: at most 3 hints per puzzle
+// Offered from Mandarin on (T, 2026-12-03); Lime and Lemon stay uncapped, like Easy peel.
+const capShown = () => S.ownsPlus && S.rank >= LEARNING_RANKS;
+const capOn = () => capShown() && S.hintCap && S.play >= LEARNING_RANKS;
 function syncHintCount() {
   if (S.ownsPlus) {
-    const left = S.hintCap ? Math.max(0, HINT_CAP - S.hints) : '∞';
+    const left = capOn() ? Math.max(0, HINT_CAP - S.hints) : '∞';
     $('#hintNum').textContent = left;
-    $('#hintBtn').setAttribute('aria-label', S.hintCap ? `Hint, ${left} of ${HINT_CAP} left for this puzzle` : 'Hint, unlimited');
+    $('#hintBtn').setAttribute('aria-label', capOn() ? `Hint, ${left} of ${HINT_CAP} left for this puzzle` : 'Hint, unlimited');
   } else {
     $('#hintNum').textContent = S.hintsLeft;
     $('#hintBtn').setAttribute('aria-label', `Hint, ${glasses(S.hintsLeft)} left`);
@@ -1539,13 +1542,13 @@ function revealHint() {
 function showHint() { if (!activeHint) activeHint = findHint(S.puzzle, S.marks, S.lazy); revealHint(); }
 $('#hintBtn').addEventListener('click', () => {
   if (S.phase !== 'puzzle' || activeHint) return; // a hint is already on screen
-  if (S.ownsPlus && S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle. You can switch the challenge off in the menu.`);
+  if (capOn() && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle. You can switch the challenge off in the menu.`);
   peekHint();
 });
 // "Show me": pay one glass for the full clue.
 function buyClue() {
   if (S.ownsPlus) {
-    if (S.hintCap && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle.`);
+    if (capOn() && S.hints >= HINT_CAP) return toast(`<strong>Hint challenge:</strong> you've used all ${HINT_CAP} hints for this puzzle.`);
     return revealHint();
   }
   if (S.hintsLeft > 0) { S.hintsLeft--; save(); return revealHint(); }
@@ -2021,14 +2024,14 @@ function openMenu() {
        ${S.ownsPlus ? tile('plusinfo', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Yours ✓') : tile('plus', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Free in the beta')}
      </div>
      <div class="mset"><div class="lbl">Settings</div>
-       ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Colour-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}${S.ownsPlus ? sw('cap', `Hint challenge (${HINT_CAP} per puzzle)`, S.hintCap) : ''}
+       ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Colour-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}${capShown() ? sw('cap', `Hint challenge (max ${HINT_CAP} per puzzle)`, S.hintCap) : ''}
      </div>
      <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is ${PEEL_FREE_TXT}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
     [['Back to the game', null, true]],
     `<div class="mfoot"><button class="linkbtn" data-go="sharestats">Share my stats</button><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
 }
 /* Share my stats: an anonymous summary the player can read first, then share or copy. Nothing is sent by the game. */
-const APP_VERSION = 'v40';
+const APP_VERSION = 'v41';
 function statsText() {
   const med = (a) => { if (!a.length) return '-'; const b = [...a].sort((x, y) => x - y); return fmtTime(b[Math.floor(b.length / 2)] * 1000); };
   const ua = navigator.userAgent, dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'other';
