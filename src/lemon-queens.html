@@ -531,7 +531,7 @@ const RANKS = [
   { id: 'grapefruit', name: 'Grapefruit', sizes: [7, 8, 9], tricks: ['Four-patch lock'], need: 400 },
   { id: 'golden', name: 'Golden lemon', sizes: [8, 9, 9], tricks: [], need: Infinity },
 ];
-const LEARNING_RANKS = 3; // Lime, Lemon and Mandarin: Easy peel is free here
+const LEARNING_RANKS = 2; // Lime and Lemon: Easy peel is free here (T, 2026-12-03)
 const rankOf = (trick) => RANKS.findIndex((r) => r.tricks.includes(trick));
 // How far along the rank bar (0-1). Replaying a rank you already passed counts as well along it.
 const rankProgress = (r) => (r < S.rank ? 0.8 : Math.min(1, S.rz / RANKS[r].need));
@@ -1247,7 +1247,7 @@ function syncLazy() { lazyBtn.setAttribute('aria-pressed', String(S.lazy)); }
 // Easy peel: free through the teaching levels (1-9), then 2 trial puzzles, then a €0.99 unlock (or part of Plus).
 // It starts switched on for levels 1-2, so new players focus on the rules. During the family beta every unlock is free.
 const peelFree = () => S.play < LEARNING_RANKS;
-const PEEL_FREE_TXT = 'free in the Lime, Lemon and Mandarin ranks';
+const PEEL_FREE_TXT = 'free in the Lime and Lemon ranks';
 const peelOpen = () => S.ownsPeel || S.ownsPlus || peelFree() || S.peelTrial > 0 || S.peelPass;
 const trialCounts = () => S.peelUsed && !S.ownsPeel && !S.ownsPlus && !peelFree() && S.peelTrial > 0;
 // Level 1: switch it on once. Level 3: switch it off once, and say so (returns true when the note is due).
