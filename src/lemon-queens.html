@@ -527,8 +527,8 @@ const TRICK_W = { 'Last spot': 0, 'Patch in a line': 1, 'Crowd-out': 2, 'Two-pat
 const RANKS = [
   { id: 'lime', name: 'Lime', sizes: [5, 5, 6], tricks: ['Last spot', 'Patch in a line'], need: 100 },
   { id: 'lemon', name: 'Lemon', sizes: [5, 6, 6, 7], tricks: ['Crowd-out', 'Two-patch lock'], need: 160 },
-  { id: 'mandarin', name: 'Mandarin', sizes: [5, 6, 7, 7], tricks: ['Three-patch lock'], need: 240 },
-  { id: 'blood', name: 'Blood orange', sizes: [6, 7, 8], tricks: ['What-if'], need: 320 },
+  { id: 'mandarin', name: 'Mandarin', sizes: [6, 6, 7, 7], tricks: ['Three-patch lock'], need: 240 },
+  { id: 'blood', name: 'Blood orange', sizes: [7, 7, 8], tricks: ['What-if'], need: 320 },
   { id: 'grapefruit', name: 'Grapefruit', sizes: [7, 8, 9], tricks: ['Four-patch lock'], need: 400 },
   { id: 'golden', name: 'Golden lemon', sizes: [8, 9, 9], tricks: [], need: Infinity },
 ];
@@ -542,11 +542,14 @@ function allowedW(r) {
 }
 function pickRank(r, skill) {
   const R = RANKS[r], p = r === RANKS.length - 1 ? 1 : rankProgress(r);
-  // Smaller grids early in a rank, the whole mix later.
-  const k = Math.max(1, Math.ceil(R.sizes.length * (0.4 + 0.6 * p)));
-  const n = R.sizes[Math.floor(Math.random() * k)];
   // Aptitude moves the pick within the rank: proven fast solvers get harder boards, slower players gentler ones.
   const proven = S.skillHist.length >= 3, apt = !proven ? 0 : skill >= 1.15 ? 0.25 : skill >= 1.0 ? 0.1 : skill < 0.75 ? -0.15 : 0;
+  // Smaller grids early in a rank, the whole mix later. Good solvers see one size more,
+  // and fast ones skip the smallest, so a rank-up never drops them back to easy boards.
+  let hi = Math.max(1, Math.ceil(R.sizes.length * (0.4 + 0.6 * p)));
+  if (apt > 0) hi = Math.min(R.sizes.length, hi + 1);
+  const lo = apt >= 0.25 ? Math.max(0, hi - 2) : 0;
+  const n = R.sizes[lo + Math.floor(Math.random() * (hi - lo))];
   const target = Math.max(0, Math.min(1, 0.1 + 0.6 * p + apt));
   const maxW = allowedW(r), t0 = performance.now(), batch = [];
   let best = null;
