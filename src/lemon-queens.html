@@ -83,8 +83,14 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .badge svg { width: 20px; height: 22px; } .badge small { color: var(--muted); font-family: inherit; font-weight: 600; }
 .badges .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .hintbar .btn .cost svg { width: 12px; height: 14px; }
-.cell.zone::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); pointer-events: none; }
-.cell.hl::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--lemon); pointer-events: none; animation: pulse 1s ease-in-out infinite alternate; }
+.board.fxon { overflow: visible; }
+.hintfx { position: absolute; pointer-events: none; overflow: visible; z-index: 5; }
+.fxarrow { fill: #ffd83d; stroke: #1d2b22; stroke-width: .04; }
+.fxband { fill: none; stroke: #fff; stroke-dasharray: .18 .1; }
+.hintfx .fxring circle { fill: none; } .hintfx .fxring { animation: pulse 1s ease-in-out infinite alternate; }
+svg .fxring circle { fill: none; }
+.sw { display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,.45); --l1: 30%; --l2: 65%; --l3: 90%; }
+.cbm .sw { width: 1.5em; height: 1.1em; vertical-align: -3px; }
 @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
 /* Stuck nudge: a small wiggle of the Hint button (a soft glow if motion is reduced). */
 @keyframes wiggle { 0%, 100% { transform: none; } 15% { transform: rotate(-6deg); } 30% { transform: rotate(5deg); } 45% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } }
@@ -108,19 +114,19 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .board.cb .cell .x.auto { opacity: .6; background: rgba(255,250,235,.7); }
 .cell.bad::after { content: ""; position: absolute; inset: 3px; border-radius: 8px; border: 3px solid var(--bad); background: rgba(255,111,94,.18); pointer-events: none; }
 .cell.flash { animation: flash .6s ease-out; }
-/* Colour-blind mode: every patch also gets its own pattern on top of its colour. */
+/* Color-blind mode: every zone also gets its own pattern on top of its color (and so do the swatches in hints). */
 /* The pattern stops 3px short of each square's edge, so the thin grid lines stay visible.
    Straight stripes sit at 25/50/75% of the square, never close to its border. */
 .board.cb .cell { padding: 3px; background-origin: content-box; }
 .board.cb path.thin { stroke: rgba(11,29,21,.4); }
-.board.cb .cell[data-p="1"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
-.board.cb .cell[data-p="5"] { background-image: repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
-.board.cb .cell[data-p="3"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
-.board.cb .cell[data-p="4"] { background-image: linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
-.board.cb .cell[data-p="2"] { background-image: radial-gradient(circle, rgba(11,29,21,.30) 0 2.6px, transparent 3px), linear-gradient(transparent, transparent); background-size: 10px 10px, auto; background-clip: content-box, border-box; }
-.board.cb .cell[data-p="6"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
-.board.cb .cell[data-p="7"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
-.board.cb .cell[data-p="8"] { background-image: radial-gradient(circle, transparent 0 3px, rgba(11,29,21,.30) 3.5px 5px, transparent 5.5px), linear-gradient(transparent, transparent); background-size: 16px 16px, auto; background-clip: content-box, border-box; }
+.board.cb .cell[data-p="1"], .cbm .sw[data-p="1"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="5"], .cbm .sw[data-p="5"] { background-image: repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 3px, transparent 3px 11px), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="3"], .cbm .sw[data-p="3"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="4"], .cbm .sw[data-p="4"] { background-image: linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, border-box; }
+.board.cb .cell[data-p="2"], .cbm .sw[data-p="2"] { background-image: radial-gradient(circle, rgba(11,29,21,.30) 0 2.6px, transparent 3px), linear-gradient(transparent, transparent); background-size: 10px 10px, auto; background-clip: content-box, border-box; }
+.board.cb .cell[data-p="6"], .cbm .sw[data-p="6"] { background-image: repeating-linear-gradient(45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(11,29,21,.30) 0 2px, transparent 2px 10px), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
+.board.cb .cell[data-p="7"], .cbm .sw[data-p="7"] { background-image: linear-gradient(to bottom, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(to right, transparent var(--l1), rgba(11,29,21,.30) var(--l1) calc(var(--l1) + 2px), transparent calc(var(--l1) + 2px), transparent var(--l2), rgba(11,29,21,.30) var(--l2) calc(var(--l2) + 2px), transparent calc(var(--l2) + 2px), transparent var(--l3), rgba(11,29,21,.30) var(--l3) calc(var(--l3) + 2px), transparent calc(var(--l3) + 2px)), linear-gradient(transparent, transparent); background-clip: content-box, content-box, border-box; }
+.board.cb .cell[data-p="8"], .cbm .sw[data-p="8"] { background-image: radial-gradient(circle, transparent 0 3px, rgba(11,29,21,.30) 3.5px 5px, transparent 5.5px), linear-gradient(transparent, transparent); background-size: 16px 16px, auto; background-clip: content-box, border-box; }
 
 .board.solved .cell { animation: wave .7s ease-out both; }
 @keyframes pop { 0% { transform: scale(.2) rotate(-30deg); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
@@ -267,13 +273,13 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   <main>
     <section class="view" id="puzzleView">
       <div class="topline">
-        <p class="rules" id="rules">Place <strong>one lemon in every row, column and color patch</strong>. Lemons never touch, not even corner to corner.</p>
+        <p class="rules" id="rules">Place <strong>one lemon in every row, every column and every color zone</strong>. Lemons never touch, not even at the corners.</p>
       </div>
       <div class="fit" id="pfit"><div class="board" id="board" role="grid" aria-label="Puzzle grid"></div></div>
       <div class="dock">
       <div class="bar">
         <div class="progress" id="progress"><span>0</span> / 5</div>
-        <button class="btn toggle" id="lazyBtn" aria-pressed="false" title="Easy peel: placing a lemon crosses out every square it rules out"><i></i>Easy peel</button>
+        <button class="btn toggle" id="lazyBtn" aria-pressed="false" title="Easy peel: a lemon you place marks ✕ on every square it blocks"><i></i>Easy peel</button>
         <button class="btn" id="hintBtn" aria-label="Hint">Hint<small id="hintCount"><svg aria-hidden="true"><use href="#glass"/></svg><span id="hintNum">3</span></small></button>
         <button class="btn icon" id="undoBtn" aria-label="Undo" aria-disabled="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <button class="btn" id="clearBtn">Clear</button>
@@ -472,18 +478,9 @@ function grade(pz) {
   }
   return { whatIf, reveal, score, key, keyW };
 }
-// Names the technique behind a hint, for the solved card ("Key move: Three-patch lock").
+// Names the technique behind a hint, for the solved card ("Key move: Three zones, three rows").
 const COUNT_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
-function techniqueOf(h) {
-  if (!h) return null;
-  const first = h.text.split(/(?<=\.) (?=Cross|Imagine|So)/)[0]; // the reason, without the "cross out" instruction
-  if (h.kind === 'whatif') return { name: 'What-if', why: 'Imagine a lemon, follow the forced moves, and watch a row, column or patch run dry.' };
-  if (h.kind === 'elim') return { name: 'Crowd-out', why: 'A lemon on one square would leave a whole row, column or patch with no room.' };
-  if (h.kind === 'confine' && h.size > 1) return { name: `${COUNT_WORDS[h.size] || h.size}-patch lock`, why: first };
-  if (h.kind === 'confine') return /^All free squares of/.test(h.text) ? { name: 'Line in a patch', why: first } : { name: 'Patch in a line', why: first };
-  if (/^Only one free square/.test(h.text)) return { name: 'Last spot', why: first };
-  return { name: 'Rule-outs', why: 'Every lemon crosses out its row, column, patch and neighbours.' };
-}
+function techniqueOf(h) { return h ? { name: h.tech || 'Rule-outs' } : null; }
 // Every puzzle must be solvable by reasoning (no lemon ever has to be given away).
 // Easy puzzles also avoid "what if" steps.
 function generate(n, seed, budgetMs = 600, allowWhatIf = true, maxTries = 5000) {
@@ -523,13 +520,13 @@ function pickPuzzle(n, allowWhatIf, target, seed = (Math.random() * 4294967296) 
 /* ---------- Fruit ranks ----------
    Progress is a rank, like a belt: each rank mixes grid sizes and its own band of tricks, so a hard 5×5 and an easy 8×8
    can sit in the same rank. Zest from solving fills the rank bar; fast, hint-free solves fill it sooner. */
-const TRICK_W = { 'Last spot': 0, 'Patch in a line': 1, 'Crowd-out': 2, 'Two-patch lock': 3, 'Three-patch lock': 6, 'What-if': 8, 'Four-patch lock': 10 };
+const TRICK_W = { 'Last empty square': 0, 'Zone in one row': 1, 'Blocker': 2, 'Two zones, two rows': 3, 'Three zones, three rows': 6, 'Try and see': 8, 'Four zones, four rows': 10 };
 const RANKS = [
-  { id: 'lime', name: 'Lime', sizes: [5, 5, 6], tricks: ['Last spot', 'Patch in a line'], need: 100 },
-  { id: 'lemon', name: 'Lemon', sizes: [5, 6, 6, 7], tricks: ['Crowd-out', 'Two-patch lock'], need: 160 },
-  { id: 'mandarin', name: 'Mandarin', sizes: [6, 6, 7, 7], tricks: ['Three-patch lock'], need: 240 },
-  { id: 'blood', name: 'Blood orange', sizes: [7, 7, 8], tricks: ['What-if'], need: 320 },
-  { id: 'grapefruit', name: 'Grapefruit', sizes: [7, 8, 9], tricks: ['Four-patch lock'], need: 400 },
+  { id: 'lime', name: 'Lime', sizes: [5, 5, 6], tricks: ['Last empty square', 'Zone in one row'], need: 100 },
+  { id: 'lemon', name: 'Lemon', sizes: [5, 6, 6, 7], tricks: ['Blocker', 'Two zones, two rows'], need: 160 },
+  { id: 'mandarin', name: 'Mandarin', sizes: [6, 6, 7, 7], tricks: ['Three zones, three rows'], need: 240 },
+  { id: 'blood', name: 'Blood orange', sizes: [7, 7, 8], tricks: ['Try and see'], need: 320 },
+  { id: 'grapefruit', name: 'Grapefruit', sizes: [7, 8, 9], tricks: ['Four zones, four rows'], need: 400 },
   { id: 'golden', name: 'Golden lemon', sizes: [8, 9, 9], tricks: [], need: Infinity },
 ];
 const LEARNING_RANKS = 2; // Lime and Lemon: Easy peel is free here (T, 2026-12-03)
@@ -637,13 +634,22 @@ function addPulp(grid, holeX, rand = Math.random) {
 const COLOR_NAMES = ['orange', 'green', 'red', 'blue', 'purple', 'teal', 'lime', 'pink', 'grey'];
 // Finds the next step a person could reason out, simplest rule first.
 // Returns { text, targets, zone, apply: { type: 'cross' | 'lemon' | 'clear', cells } }.
+// Hint wording: zones get a color swatch, rows and columns are shown with arrows instead of numbers.
+const WORD = { row: 'row', col: 'column' };
+const cap = (t) => t.replace(/^(<[^>]+>)*([a-z])/, (m, tags, ch) => (tags || '') + ch.toUpperCase());
+const swatch = (g) => `<span class="sw" data-p="${g}" style="background-color:${COLORS[g]}"></span><b>${COLOR_NAMES[g]}</b>`;
+const zoneName = (g) => `the ${swatch(g)} zone`;
+const zonesText = (gs) => (gs.length === 1 ? zoneName(gs[0]) : 'the ' + listWords(gs.map(swatch)) + ' zones');
+const listWords = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+const lockName = (k) => (k === 1 ? 'Zone in one row' : `${COUNT_WORDS[k] || k} zones, ${(COUNT_WORDS[k] || String(k)).toLowerCase()} rows`);
+const OOPS_PEEK = "<b>Something here doesn't add up.</b> Look closely at the circled squares.";
 function findHint(pz, marks, lazy) {
   const { n, reg, answer } = pz;
   const key = (y, x) => y * n + x, rc = (k) => [Math.floor(k / n), k % n];
-  const patchName = (g) => `the <b>${COLOR_NAMES[g]}</b> patch`;
+  const patchName = zoneName;
   const units = [];
-  for (let i = 0; i < n; i++) units.push({ kind: 'row', id: i, name: `<b>row ${i + 1}</b>`, cells: [...Array(n).keys()].map((x) => key(i, x)) });
-  for (let i = 0; i < n; i++) units.push({ kind: 'col', id: i, name: `<b>column ${i + 1}</b>`, cells: [...Array(n).keys()].map((y) => key(y, i)) });
+  for (let i = 0; i < n; i++) units.push({ kind: 'row', id: i, name: 'this row', cells: [...Array(n).keys()].map((x) => key(i, x)) });
+  for (let i = 0; i < n; i++) units.push({ kind: 'col', id: i, name: 'this column', cells: [...Array(n).keys()].map((y) => key(y, i)) });
   for (let g = 0; g < n; g++) {
     const c = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (reg[y][x] === g) c.push(key(y, x));
     units.push({ kind: 'patch', id: g, name: patchName(g), cells: c });
@@ -655,19 +661,19 @@ function findHint(pz, marks, lazy) {
   const ev = evaluate(reg, marks);
   if (ev.bad.size) {
     const wrong = [...ev.bad].filter((k) => answer[rc(k)[0]] !== rc(k)[1]);
-    return { text: '<b>Sour note:</b> these lemons clash. They share a row, column or patch, or they touch. Remove one.', targets: [...ev.bad], zone: [], apply: { type: 'clear', cells: wrong.length ? wrong : [...ev.bad].slice(0, 1) } };
+    return { text: 'These lemons <b>break a rule</b>: same row, column or zone, or touching. Remove one.', peek: OOPS_PEEK, kind: 'mistake', targets: [...ev.bad], zone: [], apply: { type: 'clear', cells: wrong.length ? wrong : [...ev.bad].slice(0, 1) } };
   }
   const offAnswer = lemons.filter((k) => answer[rc(k)[0]] !== rc(k)[1]);
-  if (offAnswer.length) return { text: '<b>Bit of a bitter one:</b> this lemon breaks no rule yet, but it leads to a dead end later. Remove it.', targets: [offAnswer[0]], zone: [], apply: { type: 'clear', cells: [offAnswer[0]] } };
+  if (offAnswer.length) return { text: 'This lemon breaks no rule yet, but it leads to a <b>dead end</b>. Remove it.', peek: OOPS_PEEK, kind: 'mistake', targets: [offAnswer[0]], zone: [], apply: { type: 'clear', cells: [offAnswer[0]] } };
   for (let y = 0; y < n; y++) if (marks[y][answer[y]] === 2) {
-    return { text: 'This square is crossed out, but a lemon belongs here. Swap the cross for a lemon.', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', fix: true, cells: [key(y, answer[y])] } };
+    return { text: 'A lemon belongs on this <b>✕</b>. Swap it for a lemon.', peek: OOPS_PEEK, kind: 'mistake', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', fix: true, cells: [key(y, answer[y])] } };
   }
 
   const blocked = new Set(); lemons.forEach((l) => { for (let k = 0; k < n * n; k++) if (sees(l, k)) blocked.add(k); });
   // 2. Squares a placed lemon already rules out (lazy mode does this automatically).
   if (!lazy) for (const l of lemons) {
     const t = []; for (let k = 0; k < n * n; k++) if (sees(l, k) && marks[rc(k)[0]][rc(k)[1]] === 0) t.push(k);
-    if (t.length) return { text: 'A lemon rules out its whole row, column and patch, and the squares touching it. Cross them out.', targets: t, zone: [l], apply: { type: 'cross', cells: t } };
+    if (t.length) return { text: 'A lemon blocks its <b>row</b>, its <b>column</b>, its <b>zone</b> and the <b>8 squares around it</b>. Mark them ✕.', peek: '<b>Look at</b> this lemon. Which squares does it block?', kind: 'blocks', targets: t, zone: [l], apply: { type: 'cross', cells: t } };
   }
   const free = new Set(); for (let k = 0; k < n * n; k++) { const [y, x] = rc(k); if (marks[y][x] === 0 && !blocked.has(k)) free.add(k); }
   const lemonIn = (u) => u.cells.some((k) => marks[rc(k)[0]][rc(k)[1]] === 1);
@@ -675,7 +681,11 @@ function findHint(pz, marks, lazy) {
 
   // 3. Only one free square left in a row, column or patch.
   const single = open.filter((u) => u.free.length === 1).sort((a, b) => (a.kind === 'patch' ? -1 : 0) - (b.kind === 'patch' ? -1 : 0))[0];
-  if (single) return { text: `Only one free square is left in ${single.name}, so its lemon goes there.`, targets: single.free, zone: single.cells, apply: { type: 'lemon', cells: single.free } };
+  if (single) {
+    const isZ = single.kind === 'patch', nm = isZ ? zoneName(single.id) : `this ${WORD[single.kind]}`;
+    return { text: `${cap(nm)} has <b>one empty square</b> left. Its lemon goes there.`, peek: `<b>Look at</b> ${nm}${isZ ? '' : ' (see the arrow)'}. What do you notice?`,
+      lines: isZ ? null : { axis: single.kind, ids: [single.id] }, tech: 'Last empty square', targets: single.free, zone: single.cells, apply: { type: 'lemon', cells: single.free } };
+  }
 
   // 4. Some patches fit inside the same number of rows (or columns): those lines belong to them.
   const patches = open.filter((u) => u.kind === 'patch');
@@ -691,12 +701,12 @@ function findHint(pz, marks, lazy) {
       const ids = new Set(set.map((u) => u.id));
       const t = [...free].filter((k) => lines.has(at(k)) && !ids.has(reg[rc(k)[0]][rc(k)[1]]));
       if (!t.length) continue;
-      const ln = [...lines].sort((a, b) => a - b).map((v) => v + 1), word = axis === 'row' ? 'row' : 'column';
-      const names = listOf(set.map((u) => u.name));
+      const word = WORD[axis], zt = zonesText(set.map((u) => u.id));
       const text = size === 1
-        ? `${names[0].toUpperCase() + names.slice(1)} only has free squares in <b>${word} ${ln[0]}</b>, so that ${word}'s lemon must be in it. Cross out the rest of ${word} ${ln[0]}.`
-        : `${names[0].toUpperCase() + names.slice(1)} only fit in <b>${word}s ${lineList(ln)}</b>, so those ${word}s' lemons belong to them. Cross out the other squares in those ${word}s.`;
-      return { text, targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
+        ? `${cap(zt)} fits <b>only in this ${word}</b>. So this ${word}'s lemon is in that zone. Mark ✕ on the rest of the ${word}.`
+        : `${cap(zt)} fit <b>only in these ${size} ${word}s</b>. So these ${word}s' lemons are in those zones. Mark ✕ on the rest of the ${word}s.`;
+      return { text, peek: `<b>Look at</b> ${zt}. Where can ${size === 1 ? 'it' : 'they'} go?`, lines: { axis, ids: [...lines] }, tech: lockName(size),
+        targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
     }
   }
   // 4b. Rows (or columns) whose free squares all lie in as many patches: those patches' lemons are in them.
@@ -708,9 +718,9 @@ function findHint(pz, marks, lazy) {
       const inSet = new Set(set.flatMap((u) => u.cells));
       const t = [...free].filter((k) => gs.has(reg[rc(k)[0]][rc(k)[1]]) && !inSet.has(k));
       if (!t.length) continue;
-      const ln = set.map((u) => u.id + 1).sort((a, b) => a - b), word = axis === 'row' ? 'row' : 'column';
-      const text = `The free squares of <b>${word}s ${lineList(ln)}</b> all lie in ${listOf([...gs].map(patchName))}, so those patches' lemons are all used up there. Cross out the rest of those patches.`;
-      return { text, targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
+      const word = WORD[axis];
+      const text = `The empty squares of <b>these ${size} ${word}s</b> are all in ${zonesText([...gs])}. Those zones' lemons are used up here. Mark ✕ on the rest of those zones.`;
+      return { text, peek: `<b>Look at</b> these ${size} ${word}s (see the arrows). What do you notice?`, lines: { axis, ids: set.map((u) => u.id) }, tech: lockName(size), targets: t, zone: set.flatMap((u) => u.free), apply: { type: 'cross', cells: t }, kind: 'confine', size };
     }
   }
   // 4c. A row or column whose free squares are all in one patch: the rest of that patch is out.
@@ -719,29 +729,20 @@ function findHint(pz, marks, lazy) {
     if (gs.size !== 1) continue;
     const g = [...gs][0];
     const t = [...free].filter((k) => reg[rc(k)[0]][rc(k)[1]] === g && !u.cells.includes(k));
-    if (t.length) return { text: `All free squares of ${u.name} are in ${patchName(g)}, so that patch's lemon sits in ${u.name}. Cross out the rest of the patch.`, targets: t, zone: u.free, apply: { type: 'cross', cells: t }, kind: 'confine', size: 1 };
+    if (t.length) return { text: `The empty squares of <b>this ${WORD[u.kind]}</b> are all in ${zoneName(g)}. So that zone's lemon is in this ${WORD[u.kind]}. Mark ✕ on the rest of the zone.`,
+      peek: `<b>Look at</b> this ${WORD[u.kind]} (see the arrow). What do you notice?`, lines: { axis: u.kind, ids: [u.id] }, tech: 'Row inside a zone', targets: t, zone: u.free, apply: { type: 'cross', cells: t }, kind: 'confine', size: 1 };
   }
   // 5. A lemon here would leave some row, column or patch with no free square.
   for (const c of free) {
     for (const u of open) {
       if (u.cells.includes(c)) continue;
       if (u.free.length && u.free.every((k) => sees(c, k))) {
-        // Explain how each of the unit's free squares would be ruled out.
-        const [cy, cx] = rc(c), g = reg[cy][cx];
-        const why = { patch: 0, row: 0, col: 0, touch: 0 };
-        u.free.forEach((k) => { const [y, x] = rc(k);
-          if (reg[y][x] === g) why.patch++; else if (y === cy) why.row++; else if (x === cx) why.col++; else why.touch++; });
-        const total = u.free.length, many = total > 1;
-        const cnt = (v) => (v === total ? (many ? (total === 2 ? 'both' : 'all') : 'it') : v === 1 ? 'one' : String(v));
-        const parts = [];
-        if (why.touch) parts.push(`touch ${cnt(why.touch)}`);
-        if (why.patch) parts.push(`share ${patchName(g)} with ${cnt(why.patch)}`);
-        if (why.row) parts.push(`share <b>row ${cy + 1}</b> with ${cnt(why.row)}`);
-        if (why.col) parts.push(`share <b>column ${cx + 1}</b> with ${cnt(why.col)}`);
-        const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
-        const what = many ? `the ${total} free squares` : 'the only free square';
-        const text = `Look at ${what} of ${u.name}. A lemon here would ${list}${many ? ' of them' : ''}, leaving ${u.name} no room for its lemon. Cross this square out.`;
-        return { text, targets: [c], zone: u.free, apply: { type: 'cross', cells: [c] }, kind: 'elim' };
+        const total = u.free.length, isZ = u.kind === 'patch';
+        const cnt = total === 1 ? 'the only empty square' : total === 2 ? 'both empty squares' : `all ${total} empty squares`;
+        const what = isZ ? zoneName(u.id) : `this ${WORD[u.kind]}`;
+        const text = `A lemon on the circled square would <b>block ${cnt}</b> of ${what}. Then ${isZ ? 'that zone' : `this ${WORD[u.kind]}`} would have no place for its lemon. So mark ✕ here.`;
+        const peek = `<b>Look at</b> ${what}${isZ ? '' : ' (see the arrow)'}. What do you notice?`;
+        return { text, peek, lines: isZ ? null : { axis: u.kind, ids: [u.id] }, tech: 'Blocker', targets: [c], zone: u.free, apply: { type: 'cross', cells: [c] }, kind: 'elim' };
       }
     }
   }
@@ -771,15 +772,16 @@ function findHint(pz, marks, lazy) {
   }
   if (bestWI) {
     const { c, res } = bestWI;
-    const at = (u, k) => (u.kind === 'row' ? `column ${rc(k)[1] + 1}` : u.kind === 'col' ? `row ${rc(k)[0] + 1}` : `row ${rc(k)[0] + 1}, column ${rc(k)[1] + 1}`);
-    const chain = res.steps.slice(0, 4).map((st) => `${st.unit.name} would need its lemon in ${at(st.unit, st.cell)}`);
-    const more = res.steps.length > 4 ? ', and so on' : '';
-    const text = `<b>Try a "what if":</b> say a lemon went here. ${chain.length ? 'Then ' + chain.join(', then ') + more + '. In the end, ' : 'Then '}${res.dead.name} would have no free square left. So no lemon here. Cross it out.`;
-    return { text, targets: [c], zone: res.steps.map((st) => st.cell).concat(res.dead.cells.filter((k) => k !== c)), apply: { type: 'cross', cells: [c] }, kind: 'whatif' };
+    const d = res.dead, dz = d.kind === 'patch', dead = dz ? zoneName(d.id) : `the ${WORD[d.kind]} with the arrow`;
+    const steps = res.steps.slice(0, 4).map((st) => st.cell), nums = listOf(steps.map((_, i) => String(i + 1))) + (res.steps.length > 4 ? ' and more' : '');
+    const text = steps.length
+      ? `<b>Try and see:</b> a lemon on the circled square would force ${steps.length === 1 && res.steps.length === 1 ? 'the lemon' : 'the lemons'} at <b>${nums}</b>. Then ${dead} would have <b>no empty square</b> left. So no lemon here: mark ✕.`
+      : `<b>Try and see:</b> a lemon on the circled square would leave ${dead} with <b>no empty square</b>. So no lemon here: mark ✕.`;
+    return { text, peek: '<b>Try and see.</b> Imagine a lemon on the circled square. What happens?', steps, lines: dz ? null : { axis: d.kind, ids: [d.id] }, tech: 'Try and see', targets: [c], zone: res.steps.map((st) => st.cell).concat(res.dead.cells.filter((k) => k !== c)), apply: { type: 'cross', cells: [c] }, kind: 'whatif' };
   }
   // 7. Nothing simple left: reveal a lemon.
   const y = [...Array(n).keys()].find((r) => marks[r][answer[r]] !== 1);
-  return { text: '<b>Tough rind to crack:</b> no simple step is left here, so here is a lemon from the solution.', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', cells: [key(y, answer[y])] }, reveal: true };
+  return { text: 'No easy step here, so here is <b>one lemon</b> from the solution.', peek: '<b>No easy step here.</b> Tap Show me for one lemon from the solution.', targets: [key(y, answer[y])], zone: [], apply: { type: 'lemon', cells: [key(y, answer[y])] }, reveal: true };
 }
 
 /* ---------- Save ---------- */
@@ -792,9 +794,12 @@ const saved = store.get();
 if (saved.scoreV !== 2) { saved.score = Math.round((saved.score || 0) / 25); saved.best = Math.round((saved.best || 0) / 25); saved.zest = saved.best; }
 // v38: levels became fruit ranks. An old level maps to the rank with the same grid sizes, once.
 if (saved.rank == null) { const L = saved.level || 1; saved.rank = saved.play = L <= 3 ? 0 : L <= 7 ? 1 : L <= 12 ? 2 : L <= 18 ? 3 : 4; saved.solves = Math.max(0, L - 1); }
+// v43: tricks got plainer names (playtest: "patch" was unclear). Old saves keep their lessons and badges.
+const RENAMED = { 'Last spot': 'Last empty square', 'Patch in a line': 'Zone in one row', 'Line in a patch': 'Row inside a zone', 'Crowd-out': 'Blocker', 'Two-patch lock': 'Two zones, two rows',
+  'Three-patch lock': 'Three zones, three rows', 'Four-patch lock': 'Four zones, four rows', 'What-if': 'Try and see' };
 const S = {
   tel: saved.tel || { r: {}, ab: 0, opens: 0, nudge: 0, pay: 0 }, rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: saved.taught || [], badges: saved.badges || {}, daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: (saved.taught || []).map((t) => RENAMED[t] || t), badges: Object.fromEntries(Object.entries(saved.badges || {}).map(([k, v]) => [RENAMED[k] || k, v])), daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
 function save() { store.set({ tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 function addScore(v) { S.score += v; S.zest += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
@@ -1014,11 +1019,11 @@ function showIntro(then) {
      <div class="welcome"><svg aria-hidden="true"><use href="#logo"/></svg><span>Welcome to <b>Lemon Queens</b>, where every lemon wears a crown.</span></div>
      <div class="steps">Step 1 of 2 · The puzzle</div>
      <div class="fig"><figure>${exampleBoardSVG(150)}<figcaption>A solved 5 × 5 grid</figcaption></figure></div>
-     <ul><li>Put <b>one lemon in every row, every column and every color patch</b>.</li>
-     <li>Lemons <b>never touch</b>, not even corner to corner.</li>
-     <li>Tap a square once for <b>✕</b> (a note that no lemon goes there), twice for a <b>lemon</b>, three times to clear it.</li>
-     <li>Slide your finger across squares to <b>cross out many at once</b>.</li>
-     <li>Switch on <b>Easy peel</b> and every lemon you place crosses out the squares it rules out.</li></ul></div>`,
+     <ul><li>Put <b>one lemon in every row, every column and every color zone</b>.</li>
+     <li>Lemons <b>never touch</b>, not even at the corners.</li>
+     <li>Tap once for <b>✕</b> (no lemon here), twice for a <b>lemon</b>, a third time to clear.</li>
+     <li>Slide your finger across squares to <b>mark many ✕ at once</b>.</li>
+     <li>Switch on <b>Easy peel</b> and every lemon you place marks ✕ on the squares it blocks.</li></ul></div>`,
     [['Next', () => overlay('How to play',
       `<div style="display:flex;flex-direction:column;gap:12px">
        <div class="steps">Step 2 of 2 · Hints and the squeeze round</div>
@@ -1031,44 +1036,85 @@ function showIntro(then) {
 
 /* ---------- Teaching levels ---------- */
 // Some levels introduce one trick: a card explains it, and the puzzle is built so that trick is its key move.
-// Diagram marks: z = look here, * = the answer (cross it, or the lemon for Last spot), x = crossed, L = lemon, ? = imagined lemon.
+// Diagram marks: z = look here (outlined), * = the answer (cross it, or the lemon for Last empty square), x = crossed, L = lemon, ? = imagined lemon.
+// line: rows that get an arrow; outline: a zone to outline instead of the z squares.
 const TRICKS = {
-  'Last spot': { size: 5, tip: 'When a row, column or patch has <b>only one free square left</b>, its lemon goes there.',
-    reg: ['aabb', 'aabb', 'ccdd', 'ccdd'], marks: ['x*..', 'xx..', '....', '....'], lemon: true },
-  'Patch in a line': { size: 5, tip: 'If a patch only has free squares in <b>one row</b>, that row\'s lemon must be in the patch. <b>Cross out the rest of the row.</b> The same works for columns.',
-    reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz**', '....', '....', '....'] },
-  'Crowd-out': { size: 5, tip: 'Picture a lemon on a square. If it would <b>touch or share a line with every free square</b> of some row, column or patch, that one would have no room left. <b>Cross the square out.</b>',
+  'Last empty square': { size: 5, tip: 'A row, column or zone with <b>one empty square left</b>: its lemon goes there.',
+    reg: ['aabb', 'aabb', 'ccdd', 'ccdd'], marks: ['x*..', 'xx..', '....', '....'], lemon: true, outline: 0 },
+  'Zone in one row': { size: 5, tip: 'A zone that fits in <b>only one row</b> takes that row\'s lemon. <b>Mark ✕ on the rest of the row.</b> Same for columns.',
+    reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz**', '....', '....', '....'], line: [0] },
+  'Blocker': { size: 5, tip: 'If a lemon on a square would <b>block every empty square</b> of a row, column or zone, it can\'t go there. <b>Mark ✕.</b>',
     reg: ['aabb', 'cbbb', 'cddd', 'cccd'], marks: ['zz..', '*...', '....', '....'] },
-  'Two-patch lock': { size: 6, tip: 'If <b>two patches</b> only fit in the <b>same two rows</b>, those two rows\' lemons belong to them. <b>Cross out every other square in those rows.</b> Works with columns too.',
-    reg: ['aabcc', 'abbcc', 'ddddc', 'deeec', 'deeec'], marks: ['zzz**', 'zzz**', '.....', '.....', '.....'] },
-  'Three-patch lock': { size: 7, tip: 'The lock grows: if <b>three patches</b> only fit in the <b>same three rows</b> (or columns), the other squares in those lines are out.',
-    reg: ['aabbd', 'acbbd', 'accdd', 'eeedd', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzz**', '.....', '.....'] },
-  'What-if': { size: 7, tip: 'Stuck with no easy move? <b>Imagine a lemon</b> on a square and follow the moves it forces. If some row, column or patch ends up with no room, the lemon can\'t go there: <b>cross it out.</b>',
+  'Two zones, two rows': { size: 6, tip: '<b>Two zones</b> that fit only in the <b>same two rows</b> take those rows\' lemons. <b>Mark ✕ on the rest of both rows.</b> Same for columns.',
+    reg: ['aabcc', 'abbcc', 'ddddc', 'deeec', 'deeec'], marks: ['zzz**', 'zzz**', '.....', '.....', '.....'], line: [0, 1] },
+  'Three zones, three rows': { size: 7, tip: 'Same idea with <b>three zones</b> in <b>three rows</b> (or columns). <b>Mark ✕ on the rest of those rows.</b>',
+    reg: ['aabbd', 'acbbd', 'accdd', 'eeedd', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzz**', '.....', '.....'], line: [0, 1, 2] },
+  'Try and see': { size: 7, tip: 'No easy step? <b>Imagine a lemon</b> on a square and follow the moves it forces. If a row, column or zone ends up with <b>no empty square</b>, the lemon can\'t go there. <b>Mark ✕.</b>',
     reg: ['aabb', 'cabb', 'ccdd', 'ccdd'], marks: ['zz..', '.z?.', '....', '....'] },
-  'Four-patch lock': { size: 8, tip: 'The biggest lock: <b>four patches</b> squeezed into <b>four rows</b> (or columns). Count the patches that live only in a band of lines.',
-    reg: ['aabbe', 'acbbe', 'accde', 'acdde', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzzz*', 'zzzz*', '.....'] },
+  'Four zones, four rows': { size: 8, tip: '<b>Four zones</b> that fit only in the <b>same four rows</b> (or columns). <b>Mark ✕ on the rest of those rows.</b>',
+    reg: ['aabbe', 'acbbe', 'accde', 'acdde', 'eeeee'], marks: ['zzzz*', 'zzzz*', 'zzzz*', 'zzzz*', '.....'], line: [0, 1, 2, 3] },
 };
 function trickSVG(name, px = 120) {
   const t = TRICKS[name], n = t.reg.length, reg = t.reg.map((r) => [...r].map((c) => c.charCodeAt(0) - 97));
-  let out = `<svg width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" aria-hidden="true">`;
+  const P = 0.42, look = new Set(), ring = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (t.outline != null ? reg[y][x] === t.outline : t.marks[y][x] === 'z') look.add(y * n + x);
+  let out = `<svg width="${px}" height="${px}" viewBox="${-P} ${-P} ${n + 2 * P} ${n + 2 * P}" aria-hidden="true">`;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[reg[y][x] + 1]}"/>`;
   out += linesMarkup(reg, 2.5);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const m = t.marks[y][x];
-    if (m === 'z') out += `<rect x="${x}" y="${y}" width="1" height="1" fill="#fff" opacity=".35"/>`;
+    const m = t.marks[y][x], k = y * n + x;
+    if (!look.has(k) && m !== '*' && m !== '?') out += `<rect x="${x}" y="${y}" width="1" height="1" fill="#000" opacity=".3"/>`;
     if (m === 'x') out += `<use href="#x" x="${x + 0.33}" y="${y + 0.33}" width="0.34" height="0.34" opacity=".55"/>`;
     if (m === 'L' || m === '?' || (m === '*' && t.lemon)) out += `<use href="#logo" x="${x + 0.14}" y="${y + 0.1}" width="0.72" height="0.8" opacity="${m === '?' ? 0.5 : 1}"/>`;
     if (m === '*' && !t.lemon) out += `<use href="#x" x="${x + 0.3}" y="${y + 0.3}" width="0.4" height="0.4"/>`;
-    if (m === '*' || m === '?') out += `<rect x="${x + 0.08}" y="${y + 0.08}" width="0.84" height="0.84" rx="0.15" fill="none" stroke="#ffd83d" stroke-width="0.09"/>`;
+    if (m === '*' || m === '?') ring.push(k);
   }
+  out += fxMarkup(n, look, ring, t.line ? { axis: 'row', ids: t.line } : null, 0.75);
   return out + '</svg>';
 }
+// Hint look, shared by the board and the trick cards: outline around the squares to look at,
+// arrows on the rows or columns the hint talks about, and circles on the squares to change.
+function fxMarkup(n, set, rings, lines, scale = 1) {
+  let d = '', s = '';
+  set.forEach((k) => { const y = Math.floor(k / n), x = k % n, has = (yy, xx) => yy >= 0 && xx >= 0 && yy < n && xx < n && set.has(yy * n + xx);
+    if (!has(y - 1, x)) d += `M${x} ${y}h1`; if (!has(y + 1, x)) d += `M${x} ${y + 1}h1`; if (!has(y, x - 1)) d += `M${x} ${y}v1`; if (!has(y, x + 1)) d += `M${x + 1} ${y}v1`; });
+  if (d) s += `<path d="${d}" fill="none" stroke="#1d2b22" stroke-width="${0.2 * scale}" stroke-linecap="square"/><path d="${d}" fill="none" stroke="#ffd83d" stroke-width="${0.1 * scale}" stroke-linecap="square"/>`;
+  if (lines && lines.ids.length) {
+    const a = Math.min(...lines.ids), z = Math.max(...lines.ids), A = 0.32, row = lines.axis === 'row';
+    lines.ids.forEach((i) => { s += row
+      ? `<path class="fxarrow" d="M${-A - 0.06} ${i + 0.28}L-0.06 ${i + 0.5}L${-A - 0.06} ${i + 0.72}Z"/>`
+      : `<path class="fxarrow" d="M${i + 0.28} ${-A - 0.06}L${i + 0.5} -0.06L${i + 0.72} ${-A - 0.06}Z"/>`; });
+    s += row ? `<rect class="fxband" x="0.03" y="${a + 0.03}" width="${n - 0.06}" height="${z - a + 0.94}" rx=".08" stroke-width="${0.05 * scale}"/>`
+      : `<rect class="fxband" x="${a + 0.03}" y="0.03" width="${z - a + 0.94}" height="${n - 0.06}" rx=".08" stroke-width="${0.05 * scale}"/>`;
+  }
+  rings.forEach((k) => { const y = Math.floor(k / n), x = k % n;
+    s += `<g class="fxring"><circle cx="${x + 0.5}" cy="${y + 0.5}" r=".38" stroke="#1d2b22" stroke-width=".1"/><circle cx="${x + 0.5}" cy="${y + 0.5}" r=".38" stroke="#ffd83d" stroke-width=".05"/></g>`; });
+  return s;
+}
+function drawHintFx(h, peek) {
+  clearHintFx();
+  const n = S.puzzle.n, set = new Set(h.zone.length ? h.zone : h.targets);
+  const show = !peek || h.kind === 'whatif' || h.kind === 'mistake' || !h.zone.length;
+  const rings = show ? h.targets : [];
+  let s = '';
+  for (let k = 0; k < n * n; k++) if (!set.has(k) && !rings.includes(k)) s += `<rect x="${k % n}" y="${Math.floor(k / n)}" width="1" height="1" fill="#000" opacity=".38"/>`;
+  s += fxMarkup(n, set, rings, h.lines);
+  if (!peek) rings.forEach((k) => { const y = Math.floor(k / n), x = k % n;
+    if (h.apply.type === 'cross') s += `<use href="#x" x="${x + 0.34}" y="${y + 0.34}" width="0.32" height="0.32" opacity=".45"/>`;
+    else if (h.apply.type === 'lemon') s += `<use href="#logo" x="${x + 0.2}" y="${y + 0.16}" width="0.6" height="0.68" opacity=".45"/>`; });
+  if (!peek && h.steps) h.steps.forEach((k, i) => { const y = Math.floor(k / n), x = k % n;
+    s += `<circle cx="${x + 0.5}" cy="${y + 0.5}" r=".27" fill="#ffd83d" stroke="#1d2b22" stroke-width=".05"/><text x="${x + 0.5}" y="${y + 0.62}" text-anchor="middle" font-size=".34" font-weight="800" fill="#1d2b22">${i + 1}</text>`; });
+  const P = 0.6;
+  board.classList.add('fxon');
+  board.insertAdjacentHTML('beforeend', `<svg class="hintfx" viewBox="${-P} ${-P} ${n + 2 * P} ${n + 2 * P}" style="left:${-P / n * 100}%;top:${-P / n * 100}%;width:${(n + 2 * P) / n * 100}%;height:${(n + 2 * P) / n * 100}%" aria-hidden="true">${s}</svg>`);
+}
+function clearHintFx() { board.querySelectorAll('.hintfx').forEach((e) => e.remove()); board.classList.remove('fxon'); }
 // A puzzle whose key move is the given trick (falls back to the usual pick after ~1.5 s).
 function pickTeaching(n, name) {
   // The gentlest of a few puzzles that need the trick, so the new idea is the only hard part.
   const t0 = performance.now(), found = [];
   while (found.length < 4 && performance.now() - t0 < (found.length ? 900 : 1500)) {
-    const pz = generate(n, (Math.random() * 4294967296) >>> 0, 300, name === 'What-if');
+    const pz = generate(n, (Math.random() * 4294967296) >>> 0, 300, name === 'Try and see');
     if (pz && pz.unique && pz.grade.reveal === 0 && pz.grade.whatIf <= 1 && (techniqueOf(pz.grade.key) || {}).name === name) found.push(pz);
   }
   return found.sort((a, b) => a.grade.score - b.grade.score)[0] || null;
@@ -1136,7 +1182,7 @@ function newPuzzle(saved) {
 
 function buildBoard() {
   const { n, reg } = S.puzzle;
-  board.innerHTML = ''; board.classList.remove('solved'); applyFruit(); board.classList.toggle('cb', S.cb);
+  board.innerHTML = ''; board.classList.remove('solved'); applyFruit(); board.classList.toggle('cb', S.cb); document.body.classList.toggle('cbm', S.cb);
   board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
   board.style.gridTemplateRows = `repeat(${n}, 1fr)`;
   cells = [];
@@ -1267,7 +1313,7 @@ function peelStart() {
 }
 function peelNote(then) {
   overlay('Peel it yourself?',
-    `<p>Easy peel was on for your first puzzles: every lemon you placed crossed out the squares it rules out.</p><p>It's off now, so you see the crosses for yourself. Tap <b>Easy peel</b> any time to switch it back on. It's ${PEEL_FREE_TXT}.</p>`,
+    `<p>Easy peel was on for your first puzzles: every lemon you placed marked ✕ on the squares it blocks.</p><p>It's off now, so you place the ✕ yourself. Tap <b>Easy peel</b> any time to switch it back on. It's ${PEEL_FREE_TXT}.</p>`,
     [['Got it', then, true]], '', false);
 }
 let toastTimer = null;
@@ -1279,7 +1325,7 @@ function toast(html) {
 function peelPaywall() {
   S.tel.pay++;
   overlay('Your free peel is up',
-    `<p>Easy peel crosses out every square a lemon rules out. Your free puzzles with it are used up.</p>
+    `<p>Easy peel marks ✕ on every square a lemon blocks. Your free puzzles with it are used up.</p>
      <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: unlimited lemon-aid, no ads, Easy peel included.</p>
      <p class="dim">Beta: both are free while we test. Later, Easy peel will be €0.99 and Lemon Unlimited €3.99.</p>`,
     [['Watch a short ad: peel this puzzle', () => playAd(() => { S.peelPass = true; S.lazy = true; save(); syncLazy(); renderBoard(); SFX.mark(); }, 'Start peeling'), true],
@@ -1313,10 +1359,11 @@ let activeHint = null, nudging = false;
 /* Stuck nudge. After a while with no move, the Hint button wiggles now and then; a minute later a
    note offers a hint once per puzzle. The wait grows with the grid (par / 5, 20 to 75 s). Off in the menu. */
 const NUDGE_LINES = [
-  'Stuck in a pickle? Well, a lemon. A glass of lemon-aid might get things flowing.',
-  'Feeling the squeeze? One hint could clear the pulp.',
-  "Don't be bitter: a hint is just a squeeze away.",
-  'This one has some zest to it. Fancy a glass of lemon-aid?',
+  // Plain sentence first (shown before these), pun last: puns are hard for non-native players.
+  'In a pickle? Well, a lemon.',
+  'Feeling the squeeze?',
+  "Don't be bitter!",
+  'This one has some zest to it.',
 ];
 let lastWiggle = -1e9;
 function checkStuck() {
@@ -1335,7 +1382,7 @@ function showNudge() {
   S.tel.nudge++;
   S.nudged = true; nudging = true;
   const empty = !S.ownsPlus && S.hintsLeft === 0;
-  $('#hintText').innerHTML = `<b>Stuck?</b> ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jug is empty, but a short ad pours one.' : ''}`;
+  $('#hintText').innerHTML = `<b>Stuck?</b> A hint shows you the next step. ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jug is empty, but a short ad pours one.' : ''}`;
   $('#hintDo').textContent = 'Hint, please'; $('#hintOk').textContent = 'Not now';
   $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false; liftBoard();
 }
@@ -1372,7 +1419,7 @@ function syncHintCount() {
 }
 function clearHint() {
   if (nudging) endNudge();
-  activeHint = null; peeking = false;
+  activeHint = null; peeking = false; clearHintFx();
   $('#hintbar').hidden = true; $('.bar').style.visibility = '';
   if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
@@ -1387,19 +1434,14 @@ function liftBoard() {
 /* Hints come in two steps. A free peek shows where to look; the full clue (with its one-tap action) costs a glass.
    Lemon Unlimited pays nothing; its optional challenge counts full clues only. */
 let peeking = false;
-function peekText(h) {
-  if (/^<b>(Sour note|Bit of a bitter)|crossed out, but/.test(h.text)) return "<b>Something here doesn't add up.</b> Look closely at the highlighted squares.";
-  if (/^A lemon rules out/.test(h.text)) return '<b>Look at</b> this lemon. Which squares does it rule out?';
-  if (h.kind === 'whatif') return '<b>Time for a what-if.</b> Imagine a lemon around the highlighted squares and follow where it leads.';
-  const m = [/the <b>[a-z]+<\/b> patch/, /<b>(rows?|columns?) [^<]+<\/b>/].map((re) => h.text.match(re)).filter(Boolean).sort((a, b) => a.index - b.index)[0];
-  return m ? `<b>Look at</b> ${m[0].replace(/<\/?b>/g, '')}. What does it tell you?` : '<b>Look at</b> the highlighted squares. What do they tell you?';
-}
+function peekText(h) { return h.peek || '<b>Look at</b> the outlined squares. What do you notice?'; }
 function cardOn() { $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false; liftBoard(); }
 function peekHint() {
   const h = findHint(S.puzzle, S.marks, S.lazy);
   activeHint = h; peeking = true; S.peeks++;
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
   (h.zone.length ? h.zone : h.targets).forEach((k) => cells[k].classList.add('zone'));
+  drawHintFx(h, true);
   $('#hintText').innerHTML = peekText(h);
   $('#hintDo').innerHTML = S.ownsPlus ? 'Show me' : 'Show me <small class="cost"><svg aria-hidden="true"><use href="#glass"/></svg>1</small>';
   $('#hintOk').textContent = 'Got it';
@@ -1410,6 +1452,7 @@ function revealHint() {
   cells.forEach((c) => c.classList.remove('hl', 'zone'));
   h.zone.forEach((k) => cells[k].classList.add('zone'));
   h.targets.forEach((k) => { cells[k].classList.remove('zone'); cells[k].classList.add('hl'); });
+  drawHintFx(h, false);
   $('#hintText').innerHTML = h.text; $('#hintOk').textContent = 'Got it';
   $('#hintDo').textContent = h.apply.fix ? 'Fix it' : h.apply.type === 'cross' ? 'Cross them' : h.apply.type === 'lemon' ? 'Place it' : 'Fix it';
   if (h.apply.type === 'cross' && h.apply.cells.length === 1) $('#hintDo').textContent = 'Cross it';
@@ -1901,7 +1944,7 @@ function openMenu() {
        ${S.ownsPlus ? tile('plusinfo', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Yours ✓') : tile('plus', '<svg aria-hidden="true"><use href="#glass"/></svg>', 'Unlimited', 'Free in the beta')}
      </div>
      <div class="mset"><div class="lbl">Settings</div>
-       ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Colour-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}${capShown() ? sw('cap', `Hint challenge (max ${HINT_CAP} per puzzle)`, S.hintCap) : ''}
+       ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Color-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}${capShown() ? sw('cap', `Hint challenge (max ${HINT_CAP} per puzzle)`, S.hintCap) : ''}
      </div>
      <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is ${PEEL_FREE_TXT}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
     [['Back to the game', null, true]],
@@ -1921,7 +1964,7 @@ function statsText() {
   lines.push(`Squeeze: ${S.sq.played} of ${S.sq.offered} offered${S.sq.played ? `, avg ${fmtTime(S.sq.ms / S.sq.played)}` : ''} · Stuck nudges ${S.tel.nudge} · Easy peel paywall ${S.tel.pay} · Abandoned ${S.tel.ab}`);
   lines.push(`Now: ${S.phase}${S.puzzle ? ` on a ${S.puzzle.n}×${S.puzzle.n}, ${fmtTime(S.elapsed)} in` : ''} · App opened ${S.tel.opens}×`);
   lines.push(`Device: ${dev}, ${screen.width}×${screen.height} @${devicePixelRatio}x, ${inst}, ${navigator.language}`);
-  lines.push(`Settings: sound ${S.muted ? 'off' : 'on'}, colour-blind ${S.cb ? 'on' : 'off'}, nudges ${S.nudgeOff ? 'off' : 'on'}, ${S.ownsPlus ? 'Unlimited' : S.ownsPeel ? 'Easy peel owned' : 'free'}`);
+  lines.push(`Settings: sound ${S.muted ? 'off' : 'on'}, color-blind ${S.cb ? 'on' : 'off'}, nudges ${S.nudgeOff ? 'off' : 'on'}, ${S.ownsPlus ? 'Unlimited' : S.ownsPeel ? 'Easy peel owned' : 'free'}`);
   return lines.join('\n');
 }
 function showShareStats() {
@@ -1938,7 +1981,7 @@ const MENU_ACT = {
   daily: () => startDaily(), progress: () => showProgress(), sharestats: () => showShareStats(), tricks: () => showTricks(), howto: () => showIntro(),
   plus: () => buy('plus'), plusinfo: () => openMenu(), ranks: () => showRanks(),
   sound: () => { S.muted = !S.muted; save(); if (!S.muted) SFX.place(); openMenu(); },
-  cb: () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); openMenu(); },
+  cb: () => { S.cb = !S.cb; save(); board.classList.toggle('cb', S.cb); document.body.classList.toggle('cbm', S.cb); openMenu(); },
   nudge: () => { S.nudgeOff = !S.nudgeOff; save(); openMenu(); },
   cap: () => { S.hintCap = !S.hintCap; save(); syncHintCount(); openMenu(); },
 };
@@ -2001,7 +2044,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, buildBoard, renderBoard, drawHintFx, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 S.tel.opens++; save();
 hud();
