@@ -902,7 +902,7 @@ function saveGame() {
 }
 function gameState() {
   const { n, reg, answer, daily, sour } = S.puzzle;
-  return { v: 1, rank: S.play, puzzle: { n, reg, answer, daily, sour }, hintTaps: S.hintTaps, extraHints: S.extraHints || 0, showMx: S.showMx, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
+  return { v: 1, rank: S.play, puzzle: { n, reg, answer, daily, sour }, hintTaps: S.hintTaps, extraHints: S.extraHints || 0, extraFree: S.extraFree || 0, showMx: S.showMx, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
 }
 function writeGame(g) { try { localStorage.setItem(GAME_KEY, JSON.stringify(g)); } catch (e) { /* storage blocked */ } }
 function clearGame() { try { localStorage.removeItem(GAME_KEY); } catch (e) { /* storage blocked */ } }
@@ -928,7 +928,7 @@ function resumeGame() {
 }
 function restoreGame(g) {
   newPuzzle(g.puzzle);
-  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [], stash: g.stash || null, hintTaps: g.hintTaps || 0, extraHints: g.extraHints || 0, showMx: !!g.showMx });
+  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [], stash: g.stash || null, hintTaps: g.hintTaps || 0, extraHints: g.extraHints || 0, extraFree: g.extraFree || 0, showMx: !!g.showMx });
   S.lastMove = S.elapsed; syncUndo(); syncHintCount(); renderBoard(); hud();
 }
 
@@ -1197,7 +1197,7 @@ function newPuzzle(saved) {
   const n = S.puzzle.n;
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   if (S.puzzle.sour == null) S.puzzle.sour = Math.min(S.sour, sourMax());
-  S.hintTaps = 0; S.extraHints = 0; S.showMx = false; S.nqShown = false;
+  S.hintTaps = 0; S.extraHints = 0; S.extraFree = 0; S.showMx = false; S.nqShown = false;
   if (!SOUR[S.puzzle.sour].peel && S.lazy) { S.lazy = false; save(); syncLazy(); }
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
@@ -1596,7 +1596,7 @@ function puzzleSolved() {
     T.s++; T.t = T.t.concat(Math.round(S.elapsed / 1000)).slice(-30); T.h += S.hints; T.pk += S.peeks; if (S.peelUsed) T.peel++; T.n[n] = (T.n[n] || 0) + 1; }
   const secs = Math.max(1, S.elapsed / 1000), par = PAR[n] || 60 * n;
   const speed = Math.max(0, Math.round((par - secs) / par * 10));
-  const D = SOUR[sourLvl()], mult = S.showMx ? 1 : D.mult;
+  const D = SOUR[sourLvl()], mult = sourMult();
   const pts = Math.round((8 + 2 * (n - 5) + speed + (S.hints || S.peeks ? 0 : 4)) * mult); // 8 to 30 zest (up to ×2 when sour): quick, clean solves climb faster
   S.tel.sour = S.tel.sour || {}; S.tel.sour[sourLvl()] = (S.tel.sour[sourLvl()] || 0) + 1;
   addScore(pts); S.sq.offered++;
@@ -1986,13 +1986,15 @@ function sourPicker() {
 }
 // Quick picker from the rank box on top.
 // Out of hints at this sourness: one more full hint for a short ad (Unlimited has no ads, so just a tap).
-// The puzzle keeps its sourness and its zest bonus (T, 2026-12-06).
+// The puzzle keeps its sourness. An ad keeps the full zest bonus (the reward for watching); Unlimited owners
+// skip the ad, so each extra hint drops the bonus one step, e.g. Extra sour ×2 -> ×1.5 (T, 2026-12-06).
+const sourMult = () => (S.showMx ? 1 : SOUR[Math.max(0, sourLvl() - (S.extraFree || 0))].mult);
 function sourExtra() {
-  const D = SOUR[sourLvl()];
-  const give = () => { S.extraHints = (S.extraHints || 0) + 1; S.hintTaps++; syncHintCount(); saveGame(); activeHint = null; peeking = false; showHint(); };
+  const D = SOUR[sourLvl()], next = SOUR[Math.max(0, sourLvl() - (S.extraFree || 0) - 1)].mult;
+  const give = (free) => { S.extraHints = (S.extraHints || 0) + 1; if (free === true) S.extraFree = (S.extraFree || 0) + 1; S.hintTaps++; syncHintCount(); saveGame(); activeHint = null; peeking = false; showHint(); };
   overlay(D.cap === 0 ? `No hints in ${D.name}` : `Your ${D.name} hint${D.cap === 1 ? ' is' : 's are'} used`,
-    `<p>Need a nudge? Get one more hint. This puzzle stays <b>${D.name}</b>.</p>`,
-    [S.ownsPlus ? ['Take one more hint', give, true, '', 'glass'] : ['Watch a short ad for one hint', () => playAd(give, 'Show the hint'), true, '', 'glass'],
+    `<p>Need a nudge? Get one more hint. This puzzle stays <b>${D.name}</b>.</p>${S.ownsPlus ? `<p>Its zest bonus drops from ×${sourMult()} to ×${next}.</p>` : '<p>Watch a short ad and you keep the full zest bonus.</p>'}`,
+    [S.ownsPlus ? ['Take one more hint', () => give(true), true, '', 'glass'] : ['Watch a short ad for one hint', () => playAd(() => give(false), 'Show the hint'), true, '', 'glass'],
      ['Change sourness', showSour], ['Not now', null]], '', true);
 }
 function showSour() {
