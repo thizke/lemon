@@ -172,6 +172,7 @@ header { display: flex; align-items: center; gap: 10px; position: relative; z-in
 .rankbar { height: 10px; border-radius: 5px; background: rgba(0,0,0,.25); overflow: hidden; } .rankbar span { display: block; height: 100%; background: var(--lemon); border-radius: 5px; }
 .stat b { display: block; font-family: var(--display); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat.time { min-width: 52px; }
+.stat.tap { cursor: pointer; } .stat.tap:active { transform: scale(.96); }
 .stat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .iconbtn { background: var(--grove-2); border: 0; border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; flex: none; }
 .iconbtn svg { width: 20px; height: 20px; }
@@ -400,7 +401,7 @@ svg .fxring circle { fill: none; }
   <header>
     <h1 class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Lemon <span>Queens</span></h1>
     <div class="stats">
-      <div class="stat"><b id="sLevel"></b><small id="sLevelL">Rank</small></div>
+      <div class="stat tap" id="sRank" role="button" tabindex="0" aria-label="Sourness"><b id="sLevel"></b><small id="sLevelL">Rank</small></div>
       <div class="stat time"><b id="sTime">0:00</b><small>Time</small></div>
     </div>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">
@@ -678,7 +679,7 @@ const SOUR = [
 ];
 const sourMax = () => SOUR.filter((d) => d.at <= S.rank).length - 1;
 const sourLvl = () => (S.puzzle && S.puzzle.sour != null ? S.puzzle.sour : Math.min(S.sour, sourMax()));
-const sourCapped = () => S.hintTaps >= SOUR[sourLvl()].cap;
+const sourCapped = () => S.hintTaps >= SOUR[sourLvl()].cap + (S.extraHints || 0);
 const rankOf = (trick) => RANKS.findIndex((r) => r.tricks.includes(trick));
 // How far along the rank bar (0-1). Replaying a rank you already passed counts as well along it.
 const rankProgress = (r) => (r < S.rank ? 0.8 : Math.min(1, S.rz / RANKS[r].need));
@@ -1027,7 +1028,7 @@ function saveGame() {
 }
 function gameState() {
   const { n, reg, answer, daily, sour } = S.puzzle;
-  return { v: 1, rank: S.play, puzzle: { n, reg, answer, daily, sour }, hintTaps: S.hintTaps, showMx: S.showMx, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
+  return { v: 1, rank: S.play, puzzle: { n, reg, answer, daily, sour }, hintTaps: S.hintTaps, extraHints: S.extraHints || 0, showMx: S.showMx, marks: S.marks, elapsed: S.elapsed, hints: S.hints, peeks: S.peeks, peelPass: !!S.peelPass, peelUsed: !!S.peelUsed, undo: (S.undo || []).slice(-50) };
 }
 function writeGame(g) { try { localStorage.setItem(GAME_KEY, JSON.stringify(g)); } catch (e) { /* storage blocked */ } }
 function clearGame() { try { localStorage.removeItem(GAME_KEY); } catch (e) { /* storage blocked */ } }
@@ -1053,7 +1054,7 @@ function resumeGame() {
 }
 function restoreGame(g) {
   newPuzzle(g.puzzle);
-  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [], stash: g.stash || null, hintTaps: g.hintTaps || 0, showMx: !!g.showMx });
+  Object.assign(S, { marks: g.marks, elapsed: g.elapsed, hints: g.hints, peeks: g.peeks || 0, peelPass: g.peelPass, peelUsed: g.peelUsed, undo: g.undo || [], stash: g.stash || null, hintTaps: g.hintTaps || 0, extraHints: g.extraHints || 0, showMx: !!g.showMx });
   S.lastMove = S.elapsed; syncUndo(); syncHintCount(); renderBoard(); hud();
 }
 
@@ -1085,7 +1086,7 @@ $('#ovBody').addEventListener('click', (e) => {
   const rk = e.target.closest('[data-rank]'); if (rk) { playRank(+rk.dataset.rank); return; }
   const so = e.target.closest('[data-sour]'); if (so) { setSour(+so.dataset.sour); return; }
   const m = e.target.closest('[data-menu]');
-  if (m && MENU_ACT[m.dataset.menu]) { const k = m.dataset.menu; if (!['sound', 'cb', 'nudge'].includes(k)) closeOverlay(); MENU_ACT[k](); resume(); return; }
+  if (m && MENU_ACT[m.dataset.menu]) { const k = m.dataset.menu; if (!['sound', 'cb', 'nudge', 'newpz'].includes(k)) closeOverlay(); MENU_ACT[k](); resume(); return; }
   if (e.target.closest('[data-go="ranks"]')) { closeOverlay(); showRanks(); return; }
   const t = e.target.closest('[data-trick]'); if (!t) return;
   showTrick(t.dataset.trick); // closing it brings the result card back (resume)
@@ -1322,7 +1323,7 @@ function newPuzzle(saved) {
   const n = S.puzzle.n;
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   if (S.puzzle.sour == null) S.puzzle.sour = Math.min(S.sour, sourMax());
-  S.hintTaps = 0; S.showMx = false; S.nqShown = false;
+  S.hintTaps = 0; S.extraHints = 0; S.showMx = false; S.nqShown = false;
   if (!SOUR[S.puzzle.sour].peel && S.lazy) { S.lazy = false; save(); syncLazy(); }
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
@@ -1570,9 +1571,9 @@ function addJuice(n) {
 const glasses = (n) => `${n} glass${n === 1 ? '' : 'es'} of lemon-aid`;
 function syncHintCount() {
   const D = SOUR[sourLvl()];
-  $('#hintBtn').setAttribute('aria-disabled', String(D.cap === 0));
+  $('#hintBtn').setAttribute('aria-disabled', 'false');
   if (S.ownsPlus || D.cap === 0) {
-    const left = D.cap < Infinity ? Math.max(0, D.cap - S.hintTaps) : '∞';
+    const left = D.cap < Infinity ? Math.max(0, D.cap + (S.extraHints || 0) - S.hintTaps) : '∞';
     $('#hintNum').textContent = left;
     $('#hintBtn').setAttribute('aria-label', D.cap < Infinity ? `Hint, ${left} of ${D.cap} left for this puzzle` : 'Hint, unlimited');
   } else {
@@ -1626,8 +1627,7 @@ function revealHint() {
 function showHint() { if (!activeHint) activeHint = findHint(S.puzzle, S.marks, S.lazy); revealHint(); }
 $('#hintBtn').addEventListener('click', () => {
   if (S.phase !== 'puzzle' || activeHint) return; // a hint is already on screen
-  if (sourCapped()) { const D = SOUR[sourLvl()];
-    return toast(D.cap === 0 ? `<strong>${D.name}:</strong> no hints in this puzzle. You can change sourness in the menu.` : `<strong>${D.name}:</strong> you've used your ${D.cap === 1 ? 'hint' : `${D.cap} hints`} for this puzzle.`); }
+  if (sourCapped()) return sourExtra();
   if (sourLvl()) { S.hintTaps++; syncHintCount(); }
   peekHint();
 });
@@ -1692,10 +1692,20 @@ $('#hintDo').addEventListener('click', () => {
   if (ev.solved) puzzleSolved(); else notQuite();
 });
 syncHintCount();
+$('#sRank').addEventListener('click', () => { if (S.phase === 'puzzle' && $('#overlay').hidden) { clearHint(); showSour(); } });
+$('#sRank').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#sRank').click(); } });
+// Clearing the board lets a waiting sourness change start now.
+function clearApplySour() {
+  const want = Math.min(S.sour, sourMax());
+  if (S.puzzle && !S.puzzle.daily && S.puzzle.sour !== want && !S.hints && !S.peeks && !S.hintTaps) {
+    S.puzzle.sour = want; if (!SOUR[want].peel && S.lazy) { S.lazy = false; } syncHintCount(); syncLazy(); hud();
+    toast(`Now playing <strong>${SOUR[want].name}</strong>.`);
+  }
+}
 $('#clearBtn').addEventListener('click', () => {
   if (S.phase !== 'puzzle') return;
   if (!S.marks.flat().some((v) => v)) return;
-  clearHint(); snap(); S.marks = S.marks.map((r) => r.map(() => 0)); renderBoard(); SFX.unmark();
+  clearHint(); snap(); S.marks = S.marks.map((r) => r.map(() => 0)); clearApplySour(); renderBoard(); SFX.unmark();
 });
 $('#undoBtn').addEventListener('click', undo);
 document.addEventListener('keydown', (e) => {
@@ -2098,16 +2108,38 @@ function sourPicker() {
   return `<div class="sourness"><div class="lbl">Sourness</div><div class="sourbtns" role="radiogroup" aria-label="Sourness">${SOUR.map((d, i) => {
     const locked = d.at > S.rank;
     return `<button data-sour="${i}" role="radio" aria-checked="${i === cur}"${locked ? ' aria-disabled="true"' : ''}><span class="drops">${'<svg aria-hidden="true"><use href="#lemon"/></svg>'.repeat(i) || '<svg aria-hidden="true"><use href="#lemon"/></svg>'}</span>${d.name}<small>${locked ? `at ${RANKS[d.at].name}` : d.mult > 1 ? `zest ×${d.mult}` : 'no limits'}</small></button>`; }).join('')}</div>
-    <p class="dim">${SOUR[cur].txt}.${S.puzzle && S.phase === 'puzzle' && S.puzzle.sour !== cur ? ' Starts with your next puzzle.' : ''}</p></div>`;
+    <p class="dim">${SOUR[cur].txt}.${S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily && S.puzzle.sour !== cur ? ` This puzzle stays ${SOUR[S.puzzle.sour].name}: the new level starts with your next puzzle, or now if you clear the board.` : ''}</p></div>`;
+}
+// Quick picker from the rank box on top.
+// Out of hints at this sourness: one more full hint for a short ad (Unlimited has no ads, so just a tap).
+// The puzzle keeps its sourness and its zest bonus (T, 2026-12-06).
+function sourExtra() {
+  const D = SOUR[sourLvl()];
+  const give = () => { S.extraHints = (S.extraHints || 0) + 1; S.hintTaps++; syncHintCount(); saveGame(); activeHint = null; peeking = false; showHint(); };
+  overlay(D.cap === 0 ? `No hints in ${D.name}` : `Your ${D.name} hint${D.cap === 1 ? ' is' : 's are'} used`,
+    `<p>Need a nudge? Get one more hint. This puzzle stays <b>${D.name}</b>.</p>`,
+    [S.ownsPlus ? ['Take one more hint', give, true, '', 'glass'] : ['Watch a short ad for one hint', () => playAd(give, 'Show the hint'), true, '', 'glass'],
+     ['Change sourness', showSour], ['Not now', null]], '', true);
+}
+function showSour() {
+  overlay('Sourness', sourPicker(), [['Back to the game', null, true]], '', true, 'sour');
 }
 function setSour(i) {
   const d = SOUR[i]; if (!d) return;
   if (d.at > S.rank) return toast(`<strong>${d.name}</strong> opens at the ${RANKS[d.at].name} rank.`);
   S.sour = i;
   if (i > 0 && S.lazy) { S.lazy = false; syncLazy(); } // Easy peel stays the player's own choice, but starts off when things get sour
-  // A puzzle that hasn't been touched yet switches right away; otherwise the next puzzle does.
-  if (S.puzzle && S.phase === 'puzzle' && !(S.undo && S.undo.length) && !S.hints && !S.peeks && !S.hintTaps) { S.puzzle.sour = i; syncHintCount(); syncLazy(); renderBoard(); hud(); saveGame(); }
-  save(); openMenu();
+  // Going sweeter always works at once (the puzzle then earns the lower zest). Going sourer works at once
+  // on an empty board with no hints used yet; otherwise it starts with the next puzzle, so nobody can
+  // collect the bonus on a half-solved grid.
+  if (S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily) {
+    const fresh = !S.marks.flat().some((v) => v) && !S.hints && !S.peeks && !S.hintTaps;
+    if (i < S.puzzle.sour || fresh) {
+      S.puzzle.sour = i; if (!SOUR[i].peel && S.lazy) S.lazy = false;
+      syncHintCount(); syncLazy(); renderBoard(); hud(); saveGame();
+    }
+  }
+  save(); S.ovKind === 'sour' ? showSour() : openMenu();
 }
 function openMenu() {
   const today = S.daily.done[dayKey()], keep = S.daily.streak && S.daily.last === dayKey(new Date(Date.now() - 864e5));
@@ -2131,11 +2163,11 @@ function openMenu() {
        ${sw('sound', 'Sound', !S.muted)}${sw('cb', 'Color-blind patterns', S.cb)}${sw('nudge', 'Stuck nudges', !S.nudgeOff)}
      </div>
      <p class="dim">${S.ownsPlus ? 'Easy peel is included in Lemon Unlimited.' : S.ownsPeel ? 'Easy peel: yours to keep.' : peelFree() ? `Easy peel is ${PEEL_FREE_TXT}.` : `Easy peel free trial: ${S.peelTrial} puzzle${S.peelTrial === 1 ? '' : 's'} left.`}</p>`,
-    [['Back to the game', null, true]],
+    [['Back to the game', null, true]].concat(S.phase === 'puzzle' && S.puzzle && !S.puzzle.daily ? [['New puzzle', () => { clearGame(); newPuzzle(); }]] : []),
     `<div class="mfoot"><button class="linkbtn" data-go="sharestats">Share my stats</button><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
 }
 /* Share my stats: an anonymous summary the player can read first, then share or copy. Nothing is sent by the game. */
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 function statsText() {
   const med = (a) => { if (!a.length) return '-'; const b = [...a].sort((x, y) => x - y); return fmtTime(b[Math.floor(b.length / 2)] * 1000); };
   const ua = navigator.userAgent, dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'other';
@@ -2228,7 +2260,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, SOUR, setSour, sourLvl, buildBoard, renderBoard, drawHintFx, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, showSour, newPuzzle, SOUR, setSour, sourLvl, buildBoard, renderBoard, drawHintFx, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 S.tel.opens++; save();
 hud();
