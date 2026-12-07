@@ -858,7 +858,7 @@ const rankBar = () => S.rank >= RANKS.length - 1 ? `<p class="dim">Top rank: eve
   : `<div class="rankbar" role="img" aria-label="${S.rz} of ${RANKS[S.rank].need} zest to ${RANKS[S.rank + 1].name}"><span style="width:${Math.round(100 * Math.min(1, S.rz / RANKS[S.rank].need))}%"></span></div><p class="dim">${S.rz} / ${RANKS[S.rank].need} zest to <b>${RANKS[S.rank + 1].name}</b></p>`;
 // Rank picker: play any rank you have earned, a fresh puzzle each time.
 function showRanks() {
-  overlay('Fruit ranks', `<p>Each rank is a band of puzzles with its own tricks and a mix of grid sizes. Zest fills the bar; fast, hint-free solves fill it sooner.</p>
+  overlay('Fruit ranks', `<p>Each rank is a band of puzzles with its own tricks and a mix of grid sizes. Zest from puzzles fills the bar; fast, hint-free solves fill it sooner. Spending zest never empties it.</p>
     ${rankBar()}
     <div class="fruits">${RANKS.map((R, i) => { const ok = i <= S.rank;
       return `<button data-rank="${i}" aria-pressed="${i === S.play}" class="${ok ? '' : 'locked'}"${ok ? '' : ' aria-disabled="true"'}>${fruitSVG(R.id)}${R.name}<small>${!ok ? 'not yet' : i === S.play ? 'playing' : 'tap to play'}</small></button>`; }).join('')}</div>
@@ -1077,9 +1077,9 @@ function showIntro(then) {
       `<div style="display:flex;flex-direction:column;gap:12px">
        <div class="steps">Step 2 of 2 · Hints and the squeeze round</div>
        <div class="fig"><figure>${exampleCrateSVG(150)}<figcaption>Your bottom rows, with lemon holes</figcaption></figure></div>
-       <ul><li>Stuck? <b>Hint</b> shows the next step you can work out, and why.</li>
+       <ul><li>Stuck? <b>Hint</b> first shows where to look, for free. <b>Show me</b> explains the step for ${HINT_COST} zest from your jar.</li>
        <li>After each puzzle there's an optional <b>squeeze round</b>: your bottom rows drop into a crate, leaving a <b>lemon hole</b> where each lemon sat.</li>
-       <li>Squeeze a block into a lemon hole for <b>5 zest</b>. Zest fills your <b>jar</b>; a full hint costs 60. Blocks wait for you, and there's no way to lose. Tap to turn, drag a block into place and let go.</li></ul></div>`,
+       <li>Squeeze a block into a lemon hole for <b>${HOLE_ZEST} zest</b>. Zest fills your <b>jar</b>; a full hint costs ${HINT_COST}. Blocks wait for you, and there's no way to lose. Tap to turn, drag a block into place and let go.</li></ul></div>`,
       [["Let's squeeze", done, true]]), true], ['Skip', done]]);
 }
 
@@ -1390,7 +1390,7 @@ function peelPaywall() {
   S.tel.pay++;
   overlay('Your free peel is up',
     `<p>Easy peel marks ✕ on every square a lemon blocks. Your free puzzles with it are used up.</p>
-     <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: unlimited lemon-aid, no ads, Easy peel included.</p>
+     <p>Watch a short ad to use it for this puzzle, keep it, or get <b>Lemon Unlimited</b>: free hints, no ads, Easy peel included.</p>
      <p class="dim">Beta: both are free while we test. Later, Easy peel will be €0.99 and Lemon Unlimited €3.99.</p>`,
     [['Watch a short ad: peel this puzzle', () => playAd(() => { S.peelPass = true; S.lazy = true; save(); syncLazy(); renderBoard(); SFX.mark(); }, 'Start peeling'), true],
      ['Keep Easy peel · free in the beta', () => buy('peel')], [UNLIMITED, () => buy('plus'), false, 'offer', 'logo'],
@@ -1400,7 +1400,7 @@ function buy(what) {
   if (what === 'peel') S.ownsPeel = true; else S.ownsPlus = true;
   S.lazy = true; S.peelUsed = true; save(); syncLazy(); if (S.puzzle) renderBoard(); SFX.level();
   overlay(what === 'plus' ? 'Zest decision ever!' : 'A-peeling choice!', what === 'plus'
-    ? '<p>Lemon Unlimited is yours: unlimited lemon-aid, no ads and Easy peel. (Free during the beta.)</p>'
+    ? '<p>Lemon Unlimited is yours: free hints, no ads and Easy peel. Your zest now buys Frozen lemons and extra hints in sour puzzles. (Free during the beta.)</p>'
     : '<p>Easy peel is yours to keep. (Free during the beta.)</p>', [['Back to the puzzle', null, true]], '', true);
 }
 lazyBtn.addEventListener('click', () => {
@@ -1821,8 +1821,8 @@ function lock() {
   d.piece = null; d.left--;
   const res = clearFull(d.grid);
   d.grid = res.grid;
-  if (squeezed) { d.squeezed += squeezed; addScore(HOLE_ZEST * squeezed); SFX.squeeze(); buzz(30); }
-  if (res.cleared) { d.lines += res.cleared; addScore(LINE_POINTS[Math.min(res.cleared, 4)]); SFX.line(res.cleared); buzz(res.cleared > 1 ? [30, 30, 60] : 35); }
+  if (squeezed) { d.squeezed += squeezed; d.z = (d.z || 0) + HOLE_ZEST * squeezed; addScore(HOLE_ZEST * squeezed); SFX.squeeze(); buzz(30); }
+  if (res.cleared) { d.lines += res.cleared; d.z = (d.z || 0) + LINE_POINTS[Math.min(res.cleared, 4)]; addScore(LINE_POINTS[Math.min(res.cleared, 4)]); SFX.line(res.cleared); buzz(res.cleared > 1 ? [30, 30, 60] : 35); }
   else if (!squeezed) { SFX.lock(); buzz(8); }
   save(); syncDropHud();
   if (above) return endSqueeze('full');
@@ -1840,14 +1840,14 @@ function endSqueeze(why) {
   const head = why === 'all' ? 'Fresh squeezed!' : why === 'full' ? 'Pulp friction: the crate is full' : why === 'stop' ? 'When life gives you lemons…' : 'Juiced out: no blocks left';
   const showEnd = () => overlay(head,
     `<p>You squeezed blocks into ${d.squeezed} of ${d.holes} lemon holes${d.lines ? ` and cleared ${d.lines} line${d.lines > 1 ? 's' : ''}` : ''}.</p>
-     <p>${d.squeezed ? `That's <b>+${HOLE_ZEST * d.squeezed} zest</b> from the lemon holes.` : 'No lemon holes squeezed this time.'} Jar: <b>${S.jar} zest</b>.</p>`,
+     <p>${d.squeezed ? `That's <b>+${d.z} zest</b>: ${HOLE_ZEST} for each lemon hole${d.lines ? ', plus a little for full lines' : ''}.` : d.z ? `No lemon holes this time, but full lines gave <b>+${d.z} zest</b>.` : 'No lemon holes squeezed this time.'} Jar: <b>${S.jar} zest</b>.</p>`,
     d.squeezed > 0 && !S.ownsPlus
       ? [['Double your squeeze (short ad)', doubleSqueeze, true, '', 'glass'], ['Next puzzle', newPuzzle]]
       : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
   S.reopen = showEnd;
   setTimeout(showEnd, why === 'stop' ? 0 : 400);
 }
-// Watch an ad to get the lemon-hole zest again.
+// Watch an ad to get the lemon-hole zest again (lines are not doubled).
 function doubleSqueeze() {
   const d = S.drop;
   playAd(() => {
@@ -2002,20 +2002,27 @@ function sourPicker() {
   return `<div class="sourness"><div class="lbl">Sourness</div><div class="sourbtns" role="radiogroup" aria-label="Sourness">${SOUR.map((d, i) => {
     const locked = d.at > S.rank;
     return `<button data-sour="${i}" role="radio" aria-checked="${i === cur}"${locked ? ' aria-disabled="true"' : ''}><span class="drops">${'<svg aria-hidden="true"><use href="#lemon"/></svg>'.repeat(i) || '<svg aria-hidden="true"><use href="#lemon"/></svg>'}</span>${d.name}<small>${locked ? `at ${RANKS[d.at].name}` : d.mult > 1 ? `zest ×${d.mult}` : 'no limits'}</small></button>`; }).join('')}</div>
-    <p class="dim">${SOUR[cur].txt}.${S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily && S.puzzle.sour !== cur ? ` This puzzle stays ${SOUR[S.puzzle.sour].name}: the new level starts with your next puzzle, or now if you clear the board.` : ''}</p></div>`;
+    <p class="dim">${SOUR[cur].txt}.${S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily && S.puzzle.sour !== cur ? ` This puzzle stays ${SOUR[S.puzzle.sour].name}: ${SOUR[cur].name} starts with your next puzzle, or now if you clear the board.` : ''}</p></div>`;
 }
 // Quick picker from the rank box on top.
-// Out of hints at this sourness: one more full hint for a short ad (Unlimited has no ads, so just a tap).
-// The puzzle keeps its sourness. An ad keeps the full zest bonus (the reward for watching); Unlimited owners
-// skip the ad, so each extra hint drops the bonus one step, e.g. Extra sour ×2 -> ×1.5 (T, 2026-12-06).
+// Out of hints at this sourness: one more full hint. The puzzle keeps its sourness.
+// Free players: a short ad gives it and the full zest bonus stays (the reward for watching).
+// Lemon Unlimited has no ads: one more hint costs HINT_COST zest and the bonus stays (T, 2026-12-07),
+// or it is free and the bonus drops one step, e.g. Extra sour ×2 -> ×1.5 (T, 2026-12-06).
 const sourMult = () => (S.showMx ? 1 : SOUR[Math.max(0, sourLvl() - (S.extraFree || 0))].mult);
 function sourExtra() {
   const D = SOUR[sourLvl()], next = SOUR[Math.max(0, sourLvl() - (S.extraFree || 0) - 1)].mult;
   const give = (free) => { S.extraHints = (S.extraHints || 0) + 1; if (free === true) S.extraFree = (S.extraFree || 0) + 1; S.hintTaps++; syncHintCount(); saveGame(); activeHint = null; peeking = false; showHint(); };
   overlay(D.cap === 0 ? `No hints in ${D.name}` : `Your ${D.name} hint${D.cap === 1 ? ' is' : 's are'} used`,
-    `<p>Need a nudge? Get one more hint. This puzzle stays <b>${D.name}</b>.</p>${S.ownsPlus ? `<p>Its zest bonus drops from ×${sourMult()} to ×${next}.</p>` : '<p>Watch a short ad and you keep the full zest bonus.</p>'}`,
-    [S.ownsPlus ? ['Take one more hint', () => give(true), true, '', 'glass'] : ['Watch a short ad for one hint', () => playAd(() => give(false), 'Show the hint'), true, '', 'glass'],
-     ['Change sourness', showSour], ['Not now', null]], '', true);
+    `<p>Need a nudge? Get one more hint. This puzzle stays <b>${D.name}</b>.</p>${S.ownsPlus
+      ? (S.jar >= HINT_COST ? `<p>Pay ${HINT_COST} zest from your jar and you keep the full zest bonus (×${sourMult()}). Or take it free and the bonus drops to ×${next}.</p>`
+        : `<p>Paying ${HINT_COST} zest would keep the full bonus, but your jar has ${S.jar}. Take it free and the bonus drops from ×${sourMult()} to ×${next}.</p>`)
+      : '<p>Watch a short ad and you keep the full zest bonus.</p>'}`,
+    (S.ownsPlus
+      ? (S.jar >= HINT_COST ? [[{ html: `One more hint ${jarPill(HINT_COST)}` }, () => { if (spendZest(HINT_COST)) give(false); }, true, '', 'jar']] : [])
+        .concat([[`Free hint, bonus ×${next}`, () => give(true), S.jar < HINT_COST, '', 'glass']])
+      : [['Watch a short ad for one hint', () => playAd(() => give(false), 'Show the hint'), true, '', 'glass']])
+      .concat([['Change sourness', showSour], ['Not now', null]]), '', true);
 }
 function showSour() {
   overlay('Sourness', sourPicker(), [['Back to the game', null, true]], '', true, 'sour');
@@ -2051,7 +2058,7 @@ function openMenu() {
      ${sourPicker()}
      <div class="tiles">
        ${tile('daily', '<svg aria-hidden="true"><use href="#lemon"/></svg>', 'Daily lemon', today ? 'Done today ✓' : keep ? `Keep your ${S.daily.streak}-day streak` : 'Fresh today')}
-       ${tile('progress', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M10 19V6M16 19v-9M22 19H2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>', 'Your progress', 'Times and skill')}
+       ${tile('progress', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M10 19V6M16 19v-9M22 19H2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>', 'Your progress', 'Times, skill, streak')}
        ${tile('ranks', fruitSVG(RANKS[Math.min(S.rank + 1, RANKS.length - 1)].id), 'Fruit ranks', `${S.rank + 1} of ${RANKS.length} earned`)}
        ${tile('tricks', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 9h18M9 3v18" stroke="currentColor" stroke-width="2"/></svg>', 'Lemon tricks', `${learned} of ${Object.keys(TRICKS).length} learned`)}
        ${tile('howto', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5M12 17.3v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>', 'How to play', 'The rules')}
@@ -2141,7 +2148,7 @@ function showProgress() {
     [['Back to the game', null, true]], '', true, 'progress');
 }
 function confirmRestart() {
-  overlay('Start fresh-squeezed from Lime?', '<p>You go back to the Lime rank. Your zest total, tricks, badges and stats stay.</p>',
+  overlay('Start fresh-squeezed from Lime?', '<p>You go back to the Lime rank. Your zest jar, zest total, daily streak, tricks, badges and stats stay.</p>',
     [['Yes, start over', () => { S.rank = S.play = 0; S.rz = 0; S.score = 0; save(); clearGame(); newPuzzle(); }, true], ['Cancel', null]], '', true);
 }
 
