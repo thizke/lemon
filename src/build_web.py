@@ -41,6 +41,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 </script>
 '''
 page = head + body.replace('<title>Lemon Queens</title>', '<title>Lemon Queens</title>', 1)
+page = page.replace("const APP_VERSION = 'dev';", f"const APP_VERSION = '{ver}';", 1)
 # body content starts after the head-ish tags in the artifact; browsers tolerate it, but close properly:
 page = page + reg + '</html>\n'
 open(f'{OUT}/index.html', 'w').write(page)
