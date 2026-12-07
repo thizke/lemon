@@ -191,6 +191,13 @@ svg .fxring circle { fill: none; }
 .card .btn:not(.primary) { background: var(--grove-3); box-shadow: inset 0 0 0 1px rgba(255,248,220,.1); }
 .card .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .card .btn .bi { width: 18px; height: 20px; flex: none; }
+.card .btn .cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; background: rgba(0,0,0,.18); border-radius: 8px; padding: 1px 6px; }
+.card .btn .cost svg { width: 12px; height: 14px; }
+.jarline { display: flex; align-items: center; gap: 6px; } .jarline svg { width: 16px; height: 19px; flex: none; }
+.jarline.big { font-family: var(--display); font-size: 17px; margin: 0 0 6px; } .jarline.big svg { width: 22px; height: 26px; }
+.streakrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 12px; font-weight: 800; }
+.streakrow span { background: var(--ink); border-radius: 8px; padding: 4px 0; color: var(--muted); }
+.streakrow span.on { background: var(--lemon); color: var(--ink); } .streakrow span.now { outline: 2px solid var(--pith); outline-offset: 1px; }
 .card .btn.offer { justify-content: flex-start; text-align: left; gap: 10px; }
 .card .btn.offer .bi { width: 26px; height: 28px; }
 .offer .ol { display: flex; flex-direction: column; line-height: 1.2; }
@@ -230,7 +237,6 @@ svg .fxring circle { fill: none; }
 .card .foot b { color: var(--pith); }
 .linkbtn { background: none; border: 0; padding: 2px 0; color: var(--lemon); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .card .btn.hot { box-shadow: inset 0 0 0 2px var(--lemon); color: var(--lemon); position: relative; background: var(--grove-3); }
-.card .btn.hot::after { content: 'jug empty'; position: absolute; top: -8px; right: 12px; background: var(--lemon); color: var(--ink); font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 8px; }
 @keyframes rise { from { transform: translateY(14px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (max-height: 700px) { .fig svg { width: 104px; height: auto; } .card { gap: 9px; padding: 18px 18px 14px; } .card ul { line-height: 1.35; } }
 /* Simulated rewarded ad */
@@ -267,6 +273,11 @@ svg .fxring circle { fill: none; }
       <path d="M4.1 10h11.8l-1.2 11.1a1 1 0 0 1-1 .9H6.3a1 1 0 0 1-1-.9z" fill="#ffd83d"/>
       <circle cx="15.5" cy="4.5" r="3.6" fill="#ffd83d" stroke="#6b4e00" stroke-width="1"/><path d="M15.5 1.5v6M12.6 4.5h5.8" stroke="#6b4e00" stroke-width=".7"/>
     </symbol>
+    <symbol id="jar" viewBox="0 0 20 24">
+      <rect x="5" y="1.5" width="10" height="3.5" rx="1.2" fill="#a9c9b6"/>
+      <path d="M4 6h12c1.6 0 2.5 1.2 2.5 2.8v11.4c0 1.6-1.1 2.8-2.7 2.8H4.2c-1.6 0-2.7-1.2-2.7-2.8V8.8C1.5 7.2 2.4 6 4 6z" fill="rgba(255,248,220,.2)" stroke="#fff8dc" stroke-width="1.3"/>
+      <path d="M3 12h14v8.2c0 .9-.6 1.5-1.5 1.5h-11c-.9 0-1.5-.6-1.5-1.5z" fill="#ffd83d"/><path d="M6 15.5c2-1.8 5.5-1.8 8 0" fill="none" stroke="#f2b100" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
     <symbol id="x" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#0b1d15" stroke-width="2" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
@@ -293,7 +304,7 @@ svg .fxring circle { fill: none; }
       <div class="bar">
         <div class="progress" id="progress"><span>0</span> / 5</div>
         <button class="btn toggle" id="lazyBtn" aria-pressed="false" title="Easy peel: a lemon you place marks ✕ on every square it blocks"><i></i>Easy peel</button>
-        <button class="btn" id="hintBtn" aria-label="Hint">Hint<small id="hintCount"><svg aria-hidden="true"><use href="#glass"/></svg><span id="hintNum">3</span></small></button>
+        <button class="btn" id="hintBtn" aria-label="Hint">Hint<small id="hintCount"><svg aria-hidden="true"><use href="#jar"/></svg><span id="hintNum">0</span></small></button>
         <button class="btn icon" id="undoBtn" aria-label="Undo" aria-disabled="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <button class="btn" id="clearBtn">Clear</button>
       </div>
@@ -303,7 +314,7 @@ svg .fxring circle { fill: none; }
 
     <section class="view" id="dropView" hidden>
       <div class="dropbar">
-        <div class="goal"><b>Squeezed <span id="dSq">0</span> / <span id="dHoles">2</span></b><small><span id="dLeft">8</span> blocks left · <span id="dGoal">each lemon hole you fill = 1 glass of lemon-aid · jug <span id="dJug">3</span>/5</span></small></div>
+        <div class="goal"><b>Squeezed <span id="dSq">0</span> / <span id="dHoles">2</span></b><small><span id="dLeft">8</span> blocks left · <span id="dGoal">each lemon hole you fill = 5 zest</span></small></div>
         <div class="nextbox">Next <canvas id="next"></canvas></div>
         <button class="btn" id="endSqueeze">Stop</button>
       </div>
@@ -818,15 +829,28 @@ const saved = store.get();
 if (saved.scoreV !== 2) { saved.score = Math.round((saved.score || 0) / 25); saved.best = Math.round((saved.best || 0) / 25); saved.zest = saved.best; }
 // v38: levels became fruit ranks. An old level maps to the rank with the same grid sizes, once.
 if (saved.rank == null) { const L = saved.level || 1; saved.rank = saved.play = L <= 3 ? 0 : L <= 7 ? 1 : L <= 12 ? 2 : L <= 18 ? 3 : 4; saved.solves = Math.max(0, L - 1); }
+// v47 (T, 2026-12-07): zest is the only currency. Glasses of lemon-aid leave the game: each glass in the jug
+// becomes one hint's worth of zest in the jar (a new player starts with the same 3 hints' worth), plus one Frozen lemon.
+const HINT_COST = 60, FREEZE_COST = 100, FREEZER = 2, HOLE_ZEST = 5;
+let econNews = 0;
+if (saved.econ !== 1) {
+  const g = saved.ownsPlus ? 0 : saved.hintsLeft == null ? 3 : Math.max(0, Math.min(5, saved.hintsLeft));
+  saved.jar = (saved.jar || 0) + g * HINT_COST; saved.econ = 1;
+  saved.daily = saved.daily || { done: {}, streak: 0, best: 0, last: '' }; saved.daily.frozen = Math.max(1, saved.daily.frozen || 0);
+  if (saved.seenIntro) econNews = { glasses: g };
+}
 // v43: tricks got plainer names (playtest: "patch" was unclear). Old saves keep their lessons and badges.
 const RENAMED = { 'Last spot': 'Last empty square', 'Patch in a line': 'Zone in one row', 'Line in a patch': 'Row inside a zone', 'Crowd-out': 'Blocker', 'Two-patch lock': 'Two zones, two rows',
   'Three-patch lock': 'Three zones, three rows', 'Four-patch lock': 'Four zones, four rows', 'What-if': 'Try and see' };
 const S = {
   sour: saved.sour != null ? saved.sour : saved.hintCap && saved.ownsPlus && (saved.rank || 0) >= 2 ? 1 : 0, hintTaps: 0, showMx: false, tel: saved.tel || { r: {}, ab: 0, opens: 0, nudge: 0, pay: 0 }, rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: (saved.taught || []).map((t) => RENAMED[t] || t), badges: Object.fromEntries(Object.entries(saved.badges || {}).map(([k, v]) => [RENAMED[k] || k, v])), daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, hintsLeft: saved.hintsLeft == null ? 3 : Math.min(5, saved.hintsLeft), peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: (saved.taught || []).map((t) => RENAMED[t] || t), badges: Object.fromEntries(Object.entries(saved.badges || {}).map(([k, v]) => [RENAMED[k] || k, v])), daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, jar: saved.jar || 0, peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ sour: S.sour, tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, hintsLeft: S.hintsLeft, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
-function addScore(v) { S.score += v; S.zest += v; if (S.score > S.best) S.best = S.score; hud(); save(); }
+function save() { store.set({ sour: S.sour, tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, jar: S.jar, econ: 1, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+// Earned zest counts forever (S.zest, never goes down) and also drops into the jar, which is what you spend.
+function addScore(v) { S.score += v; S.zest += v; S.jar += v; if (S.score > S.best) S.best = S.score; hud(); syncHintCount(); save(); }
+function spendZest(v) { if (S.jar < v) return false; S.jar -= v; syncHintCount(); save(); return true; }
+const jarPill = (v) => `<small class="cost"><svg aria-hidden="true"><use href="#jar"/></svg>${v}</small>`;
 const fruitSVG = (id) => `<svg class="fruit-${id}" aria-hidden="true"><use href="#logo"/></svg>`;
 // The crowned fruit on the board is the rank being played.
 function applyFruit() { RANKS.forEach((R, i) => board.classList.toggle('fruit-' + R.id, i === S.play && R.id !== 'lemon')); }
@@ -1055,7 +1079,7 @@ function showIntro(then) {
        <div class="fig"><figure>${exampleCrateSVG(150)}<figcaption>Your bottom rows, with lemon holes</figcaption></figure></div>
        <ul><li>Stuck? <b>Hint</b> shows the next step you can work out, and why.</li>
        <li>After each puzzle there's an optional <b>squeeze round</b>: your bottom rows drop into a crate, leaving a <b>lemon hole</b> where each lemon sat.</li>
-       <li>Squeeze a block into a lemon hole to <b>press out a glass of lemon-aid</b>, one hint each. Your jug holds 5. Blocks wait for you, and there's no way to lose. Tap to turn, drag a block into place and let go.</li></ul></div>`,
+       <li>Squeeze a block into a lemon hole for <b>5 zest</b>. Zest fills your <b>jar</b>; a full hint costs 60. Blocks wait for you, and there's no way to lose. Tap to turn, drag a block into place and let go.</li></ul></div>`,
       [["Let's squeeze", done, true]]), true], ['Skip', done]]);
 }
 
@@ -1422,8 +1446,8 @@ function checkStuck() {
 function showNudge() {
   S.tel.nudge++;
   S.nudged = true; nudging = true;
-  const empty = !S.ownsPlus && S.hintsLeft === 0;
-  $('#hintText').innerHTML = `<b>Stuck?</b> A hint shows you the next step. ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jug is empty, but a short ad pours one.' : ''}`;
+  const empty = !S.ownsPlus && S.jar < HINT_COST;
+  $('#hintText').innerHTML = `<b>Stuck?</b> A hint shows you the next step. ${NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)]}${empty ? ' Your jar is low on zest, but a short ad pours you some lemon-aid.' : ''}`;
   $('#hintDo').textContent = 'Hint, please'; $('#hintOk').textContent = 'Not now';
   $('.bar').style.visibility = 'hidden'; $('#hintbar').hidden = false; liftBoard();
 }
@@ -1432,17 +1456,7 @@ function endNudge() {
   $('#hintbar').hidden = true; $('.bar').style.visibility = '';
   if (board.style.marginBottom) { board.style.marginBottom = ''; fitAll(); }
 }
-// Hints are glasses of lemon-aid, kept in a jug that holds JUG glasses. Juice beyond that turns into zest.
-const JUG = 5;
-function addJuice(n) {
-  // Lemon Unlimited has no jug: every glass becomes zest.
-  const added = S.ownsPlus ? 0 : Math.max(0, Math.min(n, JUG - S.hintsLeft)), overflow = n - added;
-  S.hintsLeft += added;
-  if (overflow) addScore(5 * overflow);
-  syncHintCount(); save();
-  return { added, overflow };
-}
-const glasses = (n) => `${n} glass${n === 1 ? '' : 'es'} of lemon-aid`;
+// Hints cost zest from the jar (T, 2026-12-07). The look is free; "Show me" costs HINT_COST.
 function syncHintCount() {
   const D = SOUR[sourLvl()];
   $('#hintBtn').setAttribute('aria-disabled', 'false');
@@ -1451,10 +1465,9 @@ function syncHintCount() {
     $('#hintNum').textContent = left;
     $('#hintBtn').setAttribute('aria-label', D.cap < Infinity ? `Hint, ${left} of ${D.cap} left for this puzzle` : 'Hint, unlimited');
   } else {
-    $('#hintNum').textContent = S.hintsLeft;
-    $('#hintBtn').setAttribute('aria-label', `Hint, ${glasses(S.hintsLeft)} left`);
+    $('#hintNum').textContent = S.jar;
+    $('#hintBtn').setAttribute('aria-label', `Hint. Zest jar: ${S.jar}`);
   }
-  const j = $('#dJug'); if (j) j.textContent = S.hintsLeft;
 }
 function clearHint() {
   if (nudging) endNudge();
@@ -1470,7 +1483,7 @@ function liftBoard() {
   if (over > 0) board.style.marginBottom = Math.ceil(over) * 2 + 'px'; // the board is centred, so 2px of margin lifts it 1px
   fitAll();
 }
-/* Hints come in two steps. A free peek shows where to look; the full clue (with its one-tap action) costs a glass.
+/* Hints come in two steps. A free peek shows where to look; the full clue (with its one-tap action) costs zest.
    Lemon Unlimited pays nothing; its optional challenge counts full clues only. */
 let peeking = false;
 function peekText(h) { return h.peek || '<b>Look at</b> the outlined squares. What do you notice?'; }
@@ -1482,7 +1495,7 @@ function peekHint() {
   (h.zone.length ? h.zone : h.targets).forEach((k) => cells[k].classList.add('zone'));
   drawHintFx(h, true);
   $('#hintText').innerHTML = peekText(h);
-  $('#hintDo').innerHTML = S.ownsPlus ? 'Show me' : 'Show me <small class="cost"><svg aria-hidden="true"><use href="#glass"/></svg>1</small>';
+  $('#hintDo').innerHTML = S.ownsPlus ? 'Show me' : `Show me ${jarPill(HINT_COST)}`;
   $('#hintOk').textContent = 'Got it';
   cardOn(); SFX.turn();
 }
@@ -1505,29 +1518,22 @@ $('#hintBtn').addEventListener('click', () => {
   if (sourLvl()) { S.hintTaps++; syncHintCount(); }
   peekHint();
 });
-// "Show me": pay one glass for the full clue.
+// "Show me": pay HINT_COST zest for the full clue. Short of zest: a short ad gives this one hint.
 function buyClue() {
-  if (S.ownsPlus) {
-    return revealHint();
-  }
-  if (S.hintsLeft > 0) { S.hintsLeft--; save(); return revealHint(); }
-  overlay('Out of lemon-aid',
-    '<p>Your jug is empty. Squeeze lemon-aid out of a short ad, or press out up to 5 for free in the squeeze round after each puzzle.</p>',
-    [['Watch a short ad for lemon-aid', () => playAd((secs) => {
-      const extra = glassesForAd(secs) - 1; // one glass is drunk now, the rest go in the jug
-      if (extra) addJuice(extra);
-      revealHint();
-      if (extra) $('#hintText').insertAdjacentHTML('afterbegin', `<b>Long ad, so ${extra + 1} glasses:</b> one now, ${extra} in your jug. `);
-    }, 'Drink your lemon-aid'), true, '', 'glass'],
+  if (S.ownsPlus) return revealHint();
+  if (spendZest(HINT_COST)) return revealHint();
+  overlay('Not enough zest yet',
+    `<p>This hint costs <b>${HINT_COST} zest</b>. Your jar has <b>${S.jar}</b>.</p>
+     <p>Solve a few puzzles or fill lemon holes in the squeeze round to top it up. Or a short ad pours you some lemon-aid: this hint is on the house.</p>`,
+    [['Watch a short ad for this hint', () => playAd(() => revealHint(), 'Drink your lemon-aid'), true, '', 'glass'],
      [UNLIMITED, () => buy('plus'), false, 'offer', 'logo'],
      ['Not now', null]], '', true);
 }
 
-/* Simulated rewarded ad (our own 5-second house ad). Real ads run 5 to 30 s, set by the advertiser:
-   ads longer than 15 s pay 2 glasses instead of 1. */
+/* Simulated rewarded ad (our own 5-second house ad). Real ads run 5 to 30 s, set by the advertiser;
+   since v47 any ad pays the same, whatever its length. */
 // The Lemon Unlimited offer: name and tagline on the left, price on the right.
 const UNLIMITED = { html: '<span class="ol">Lemon Unlimited<small>Never run dry</small></span><span class="pr">Free<small>beta</small></span>' };
-const glassesForAd = (secs) => (secs > 15 ? 2 : 1);
 const AD_COPY = [
   ['Life gave you lemons?', 'Crown them. Lemon Unlimited has no ads and endless lemon-aid.'],
   ['Zero ads. All zest.', 'Go Lemon Unlimited once and every puzzle stays pulp-free.'],
@@ -1586,6 +1592,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'z' && S.phase === 'puzzle' && $('#overlay').hidden) { e.preventDefault(); undo(); }
 });
 
+const jarLine = () => `<p class="jarline"><svg aria-hidden="true"><use href="#jar"/></svg>Jar: <b>${S.jar} zest</b></p>`;
 function puzzleSolved() {
   if (S.puzzle.daily) return dailySolved();
   S.phase = 'solved'; clearGame();
@@ -1619,11 +1626,10 @@ function puzzleSolved() {
   const k = seededRowsFor();
   const cheers = ['Zest in show!', 'Pith perfect!', 'You\'re the zest!', 'Lemon-credible!', 'Squeeze the day!', 'Main squeeze!', 'Citrus-ly good!', 'Sublime!', 'Simply the zest!'];
   const showSolved = () => overlay(cheers[(S.solves - 1) % cheers.length],
-    `${timeLine}${keyLine}`,
-    // Next puzzle always comes first; the squeeze lights up when the jug is empty.
-    [['Next puzzle', newPuzzle, true],
-     [S.ownsPlus ? 'Bonus squeeze for zest' : S.hintsLeft >= JUG ? 'Squeeze for zest (jug full)' : `Squeeze for lemon-aid (jug ${S.hintsLeft}/${JUG})`, startDrop, false, S.hintsLeft === 0 && !S.ownsPlus ? 'hot' : '', 'glass']],
-    `<b>Bonus squeeze</b> (optional): fit a block into a lemon hole for ${S.ownsPlus ? '7 zest' : 'a glass of lemon-aid'}. No way to lose.<br>${S.daily.done[dayKey()] ? '' : '<button class="linkbtn" data-go="daily">Daily lemon</button> · '}<button class="linkbtn" data-go="progress">Your progress</button> · <button class="linkbtn" data-go="menu">Menu</button>`, null, 'solved');
+    `${timeLine}${keyLine}${jarLine()}`,
+    // Next puzzle always comes first.
+    [['Next puzzle', newPuzzle, true], ['Squeeze for zest', startDrop, false, '', 'jar']],
+    `<b>Bonus squeeze</b> (optional): each lemon hole you fill = ${HOLE_ZEST} zest. No way to lose.<br>${S.daily.done[dayKey()] ? '' : '<button class="linkbtn" data-go="daily">Daily lemon</button> · '}<button class="linkbtn" data-go="progress">Your progress</button> · <button class="linkbtn" data-go="menu">Menu</button>`, null, 'solved');
   S.reopen = showSolved;
   setTimeout(showSolved, 900);
 }
@@ -1648,18 +1654,35 @@ function dailyPuzzle(r, day) {
   return Object.assign(batch[Math.floor(batch.length / 2)], { daily: day });
 }
 function startDaily() {
+  checkStreak();
   const day = dayKey(), done = S.daily.done[day];
   if (S.phase === 'drop' || S.phase === 'squeezed') return toast('Finish your squeeze first, then the daily lemon is waiting in the menu.');
   if (S.puzzle && S.puzzle.daily === day && S.phase === 'puzzle') return closeOverlay();
   if (done) return dailyCard(day, false);
   const r = S.rank;
   overlay('Daily lemon',
-    `<p><b>A lemon a day keeps the boredom away.</b></p><p>${dayName(day)}: one board, the same for everyone in the ${RANKS[r].name} rank. It's worth 10 zest; mostly it's about the streak${S.daily.streak ? ` (now <b>${S.daily.streak}</b> day${S.daily.streak > 1 ? 's' : ''})` : ''}.</p>`,
+    `<p><b>A lemon a day keeps the boredom away.</b></p><p>${dayName(day)}: one board, the same for everyone in the ${RANKS[r].name} rank. Your streak pays 10 zest on day 1 and 5 more each day, up to 40${S.daily.streak ? ` (streak now <b>${S.daily.streak}</b> day${S.daily.streak > 1 ? 's' : ''})` : ''}.</p>`,
     [['Start', () => {
       // A level puzzle in progress is set aside and comes back afterwards.
       const stash = S.phase === 'puzzle' && S.puzzle && !S.puzzle.daily && (S.marks.flat().some((v) => v) || S.elapsed > 5000) ? gameState() : null;
       newPuzzle(dailyPuzzle(r, day)); S.stash = stash; hud(); saveGame();
     }, true], ['Not now', null]], '', true);
+}
+// Streak zest: 10 on day 1, 5 more each day, 40 from day 7 on (T, 2026-12-07).
+const streakZest = (d) => 10 + 5 * (Math.min(7, Math.max(1, d)) - 1);
+const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+/* Missed days: one Frozen lemon is used up for each missed day, so the streak goes on. Not enough in the freezer:
+   the streak is lost (best stays). Runs on start, and when the daily lemon or the menu opens. */
+function checkStreak() {
+  const D = S.daily; if (!D.streak || !D.last) return;
+  const missed = dayDiff(D.last, dayKey()) - 1; if (missed <= 0) return;
+  const f = D.frozen || 0;
+  if (f >= missed) {
+    D.frozen = f - missed; D.last = dayKey(new Date(Date.now() - 864e5)); save();
+    overlay('Brrr, saved!', `<p>You missed ${missed === 1 ? 'yesterday' : `${missed} days`}, so ${missed === 1 ? 'a <b>Frozen lemon</b>' : `${missed} <b>Frozen lemons</b>`} kept your ${D.streak}-day streak alive.</p>
+      <p class="dim">Freezer: ${D.frozen} left. Freeze another one for ${FREEZE_COST} zest from the daily lemon card.</p>`,
+      [['Play the daily lemon', startDaily, true], ['Later', null]], '', true);
+  } else { D.frozen = 0; D.streak = 0; save(); }
 }
 function dailySolved() {
   const day = S.puzzle.daily, n = S.puzzle.n;
@@ -1669,8 +1692,8 @@ function dailySolved() {
   if (!D.done[day]) {
     D.streak = D.last === dayKey(y) ? D.streak + 1 : D.last === day ? D.streak : 1;
     D.best = Math.max(D.best || 0, D.streak); D.last = day;
-    addScore(10);
-    D.done[day] = { n, rank: RANKS[S.rank].name, t: Math.round(S.elapsed), hints: S.hints, badge: keyBadge() };
+    const z = streakZest(D.streak); addScore(z);
+    D.done[day] = { n, rank: RANKS[S.rank].name, t: Math.round(S.elapsed), hints: S.hints, badge: keyBadge(), z, day: D.streak };
     D.done = Object.fromEntries(Object.entries(D.done).slice(-30));
   }
   save();
@@ -1686,12 +1709,22 @@ function dailyShare(day) {
   return `🍋 Lemon Queens daily · ${dayName(day)} · ${r.rank || `${r.n}×${r.n}`} · ${fmtTime(r.t)} · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}\nA lemon a day keeps the boredom away!\n${location.origin}${location.pathname}`;
 }
 function dailyCard(day, fresh) {
-  const r = S.daily.done[day], D = S.daily;
+  const r = S.daily.done[day], D = S.daily, cur = Math.min(7, D.streak), f = D.frozen || 0;
+  const row = [1, 2, 3, 4, 5, 6, 7].map((i) => `<span class="${i <= cur ? 'on' : ''}${i === cur ? ' now' : ''}">${streakZest(i)}</span>`).join('');
+  const canFreeze = f < FREEZER && S.jar >= FREEZE_COST;
   overlay(fresh ? 'Daily lemon: squeezed!' : 'Daily lemon',
     `<p class="winline">Time <b>${fmtTime(r.t)}</b> · ${r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''}` : 'no hints'}</p>${fresh ? r.badge || '' : ''}
-     <p>${fresh ? '+10 zest. ' : ''}Streak: <b>${D.streak} day${D.streak > 1 ? 's' : ''}</b>${D.best > D.streak ? ` · best ${D.best}` : ''}. ${fresh ? 'A fresh one ripens tomorrow.' : 'Done for today. A fresh one ripens tomorrow.'}</p>`,
-    [['Share your time', () => shareDaily(day), true],
-     ['Back to the game', backToLevel]], '', fresh ? null : true, fresh ? 'solved' : '');
+     <p>${fresh && r.z ? `Day <b>${r.day}</b> of your streak: <b class="pts">+${r.z} zest</b>.` : `Streak: <b>${D.streak} day${D.streak === 1 ? '' : 's'}</b>.`}</p>
+     <div class="streakrow" role="img" aria-label="Streak zest by day: day ${cur} of 7">${row}</div>
+     <p class="dim">Day 7 and beyond pay 40 a day.${D.best ? ` Best streak: ${D.best}.` : ''} ${fresh ? 'A fresh one ripens tomorrow.' : 'Done for today. A fresh one ripens tomorrow.'}</p>
+     <p><b>Freezer: ${f ? `${f} Frozen lemon${f > 1 ? 's' : ''}` : 'empty'}.</b> ${f ? 'Miss a day and it saves your streak.' : 'A Frozen lemon saves your streak if you miss a day.'}${f < FREEZER && !canFreeze ? ` <span class="dim">One costs ${FREEZE_COST} zest; your jar has ${S.jar}.</span>` : ''}</p>`,
+    [['Share your time', () => shareDaily(day), true]]
+      .concat(canFreeze ? [[{ html: `Freeze a lemon ${jarPill(FREEZE_COST)}` }, () => buyFreeze(day, fresh)]] : [])
+      .concat([['Back to the game', backToLevel]]), '', fresh ? null : true, fresh ? 'solved' : '');
+}
+function buyFreeze(day, fresh) {
+  if ((S.daily.frozen || 0) < FREEZER && spendZest(FREEZE_COST)) { S.daily.frozen = (S.daily.frozen || 0) + 1; save(); SFX.squeeze(); }
+  dailyCard(day, fresh);
 }
 async function shareDaily(day) {
   const text = dailyShare(day);
@@ -1722,7 +1755,7 @@ function startDrop() {
   const k = seededRowsFor();
   const grid = seedRows(p, k, W, H), pulp = k === 1;
   if (pulp) addPulp(grid, p.answer[p.n - 1]);
-  S.drop = { W, H, grid, holes: k, squeezed: 0, juice: 0, overflow: 0, doubled: false, lines: 0, left: k * 3 + 2 + (pulp ? 2 : 0), bag: [], piece: null, next: 0 };
+  S.drop = { W, H, grid, holes: k, squeezed: 0, doubled: false, lines: 0, left: k * 3 + 2 + (pulp ? 2 : 0), bag: [], piece: null, next: 0 };
   S.drop.next = takePiece(); S.drop.t0 = Date.now();
   S.sq.played++; save();
   S.phase = 'drop';
@@ -1732,7 +1765,7 @@ function startDrop() {
 function syncDropHud() {
   const d = S.drop;
   $('#dSq').textContent = d.squeezed; $('#dHoles').textContent = d.holes; $('#dLeft').textContent = d.left;
-  $('#dGoal').innerHTML = S.ownsPlus ? 'each lemon hole you fill = 7 zest' : `each lemon hole you fill = 1 glass of lemon-aid · jug <span id="dJug">${S.hintsLeft}</span>/${JUG}`;
+  $('#dGoal').textContent = `each lemon hole you fill = ${HOLE_ZEST} zest · jar ${S.jar}`;
 }
 
 function spawn() {
@@ -1788,7 +1821,7 @@ function lock() {
   d.piece = null; d.left--;
   const res = clearFull(d.grid);
   d.grid = res.grid;
-  if (squeezed) { d.squeezed += squeezed; const r = addJuice(squeezed); d.juice += r.added; d.overflow += r.overflow; addScore(2 * squeezed); SFX.squeeze(); buzz(30); }
+  if (squeezed) { d.squeezed += squeezed; addScore(HOLE_ZEST * squeezed); SFX.squeeze(); buzz(30); }
   if (res.cleared) { d.lines += res.cleared; addScore(LINE_POINTS[Math.min(res.cleared, 4)]); SFX.line(res.cleared); buzz(res.cleared > 1 ? [30, 30, 60] : 35); }
   else if (!squeezed) { SFX.lock(); buzz(8); }
   save(); syncDropHud();
@@ -1807,37 +1840,24 @@ function endSqueeze(why) {
   const head = why === 'all' ? 'Fresh squeezed!' : why === 'full' ? 'Pulp friction: the crate is full' : why === 'stop' ? 'When life gives you lemons…' : 'Juiced out: no blocks left';
   const showEnd = () => overlay(head,
     `<p>You squeezed blocks into ${d.squeezed} of ${d.holes} lemon holes${d.lines ? ` and cleared ${d.lines} line${d.lines > 1 ? 's' : ''}` : ''}.</p>
-     <p>${S.ownsPlus ? (d.squeezed ? `That's <b>+${7 * d.squeezed} zest</b> from the lemon holes.` : 'No lemon holes squeezed this time.') : `That pressed out ${glasses(d.squeezed)}${d.overflow ? `. Your jug was full, so ${d.overflow} became ${5 * d.overflow} zest` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.`}</p>`,
-    d.squeezed > 0 && S.hintsLeft < JUG && !S.ownsPlus
-      ? [['Double your squeeze (short ad)', doubleSqueeze, true], ['Next puzzle', newPuzzle]]
-      : d.squeezed === 0 && S.hintsLeft < JUG && !S.ownsPlus
-        ? [['Watch a short ad: 1 glass', adGlass, true, '', 'glass'], ['Next puzzle', newPuzzle]]
-        : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
+     <p>${d.squeezed ? `That's <b>+${HOLE_ZEST * d.squeezed} zest</b> from the lemon holes.` : 'No lemon holes squeezed this time.'} Jar: <b>${S.jar} zest</b>.</p>`,
+    d.squeezed > 0 && !S.ownsPlus
+      ? [['Double your squeeze (short ad)', doubleSqueeze, true, '', 'glass'], ['Next puzzle', newPuzzle]]
+      : [['Next puzzle', newPuzzle, true]], '', null, 'solved');
   S.reopen = showEnd;
   setTimeout(showEnd, why === 'stop' ? 0 : 400);
 }
-// Watch an ad to press out the same amount again (still capped by the jug).
+// Watch an ad to get the lemon-hole zest again.
 function doubleSqueeze() {
   const d = S.drop;
   playAd(() => {
-    const r = addJuice(d.squeezed);
+    const z = HOLE_ZEST * d.squeezed; addScore(z);
     SFX.level();
     const showDouble = () => overlay('Double squeezed!',
-      `<p>+${glasses(r.added)}${r.overflow ? ` and ${5 * r.overflow} zest for what didn't fit` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
+      `<p>+${z} zest. Jar: <b>${S.jar} zest</b>.</p>`,
       [['Next puzzle', newPuzzle, true]], '', null, 'solved');
     S.reopen = showDouble; showDouble();
   }, 'Double it');
-}
-// A way out when the squeeze went dry: one glass for a short ad.
-function adGlass() {
-  playAd((secs) => {
-    const r = addJuice(glassesForAd(secs));
-    SFX.level();
-    const show = () => overlay('A glass to go',
-      `<p>+${glasses(r.added)}${r.overflow ? ` and ${5 * r.overflow} zest for what didn't fit` : ''}. Jug: <b>${S.hintsLeft}/${JUG}</b>.</p>`,
-      [['Next puzzle', newPuzzle, true]], '', null, 'solved');
-    S.reopen = show; show();
-  }, 'Pour it');
 }
 $('#endSqueeze').addEventListener('click', () => endSqueeze('stop'));
 
@@ -2018,13 +2038,15 @@ function setSour(i) {
   save(); S.ovKind === 'sour' ? showSour() : openMenu();
 }
 function openMenu() {
+  checkStreak(); if (!$('#overlay').hidden && $('#ovTitle').textContent === 'Brrr, saved!') return;
   const today = S.daily.done[dayKey()], keep = S.daily.streak && S.daily.last === dayKey(new Date(Date.now() - 864e5));
   const learned = Object.keys(TRICKS).filter((k) => S.taught.includes(k)).length;
   const tile = (act, icon, name, sub) => `<button class="tile" data-menu="${act}">${icon}<b>${name}</b><small>${sub}</small></button>`;
   const sw = (act, name, on) => `<button class="setrow" data-menu="${act}" role="switch" aria-checked="${on}"><span>${name}</span><i></i></button>`;
   const R = RANKS[S.play];
   overlay(`${R.name} rank`,
-    `<div class="mhead">${fruitSVG(R.id)}<div>${S.zest} zest in all<small>${R.sizes[0]} × ${R.sizes[0]} to ${R.sizes[R.sizes.length - 1]} × ${R.sizes[R.sizes.length - 1]} grids · ${skillName(S.skill)} puzzles</small></div></div>
+    `<p class="jarline big"><svg aria-hidden="true"><use href="#jar"/></svg>${S.jar} zest in your jar</p>
+     <div class="mhead">${fruitSVG(R.id)}<div>${S.zest} zest earned in all<small>${R.sizes[0]} × ${R.sizes[0]} to ${R.sizes[R.sizes.length - 1]} × ${R.sizes[R.sizes.length - 1]} grids · ${skillName(S.skill)} puzzles</small></div></div>
      ${S.play === S.rank ? rankBar() : `<p class="dim">Replaying ${R.name}. Your top rank is ${RANKS[S.rank].name}.</p>`}
      ${sourPicker()}
      <div class="tiles">
@@ -2052,7 +2074,7 @@ function statsText() {
     `Rank: ${RANKS[S.rank].name} (${S.rank < RANKS.length - 1 ? `${S.rz}/${RANKS[S.rank].need}` : 'top'}) · ${S.solves} solved · ${S.zest} zest · skill ${S.skill.toFixed(2)}`];
   RANKS.forEach((R, i) => { const T = S.tel.r[i]; if (!T) return;
     lines.push(`${R.name}: ${T.s} solved, median ${med(T.t)}, hints ${T.h}, peeks ${T.pk}, Easy peel ${T.peel}, abandoned ${T.ab || 0}, grids ${Object.entries(T.n).map(([n, c]) => `${n}×${n}:${c}`).join(' ')}`); });
-  lines.push(`Tricks learned: ${S.taught.length}/${Object.keys(TRICKS).length} · Daily lemons: ${Object.keys(S.daily.done).length}, streak ${S.daily.streak}`);
+  lines.push(`Tricks learned: ${S.taught.length}/${Object.keys(TRICKS).length} · Daily lemons: ${Object.keys(S.daily.done).length}, streak ${S.daily.streak} (best ${S.daily.best || 0}), freezer ${S.daily.frozen || 0} · jar ${S.jar}`);
   lines.push(`Squeeze: ${S.sq.played} of ${S.sq.offered} offered${S.sq.played ? `, avg ${fmtTime(S.sq.ms / S.sq.played)}` : ''} · Stuck nudges ${S.tel.nudge} · Easy peel paywall ${S.tel.pay} · Abandoned ${S.tel.ab}`);
   lines.push(`Now: ${S.phase}${S.puzzle ? ` on a ${S.puzzle.n}×${S.puzzle.n}, ${fmtTime(S.elapsed)} in` : ''} · App opened ${S.tel.opens}×`);
   lines.push(`Device: ${dev}, ${screen.width}×${screen.height} @${devicePixelRatio}x, ${inst}, ${navigator.language}`);
@@ -2113,6 +2135,8 @@ function showProgress() {
      ${sparkline(S.skillHist)}
      ${rows ? `<table class="stats-table"><thead><tr><th>Grid</th><th>Solved</th><th>Best</th><th>Recent</th><th>No hints</th></tr></thead><tbody>${rows}</tbody></table>
      <p class="dim">Recent = average of your last 10 times on that grid.</p>` : '<p class="dim">Solve a puzzle to start your stats.</p>'}
+     <p>Daily streak: <b>${S.daily.streak} day${S.daily.streak === 1 ? '' : 's'}</b> · best ${S.daily.best || 0} · Freezer ${S.daily.frozen || 0}/${FREEZER}</p>
+     <p class="dim">Zest: ${S.jar} in your jar, ${S.zest} earned in all.</p>
      ${S.sq.offered ? `<p class="dim">Squeeze rounds: ${S.sq.played} played after ${S.sq.offered} solves${S.sq.played ? `, about ${fmtTime(S.sq.ms / S.sq.played)} each` : ''}.</p>` : ''}`,
     [['Back to the game', null, true]], '', true, 'progress');
 }
@@ -2136,11 +2160,18 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Test hook (read-only helpers) */
-window.LQ = { S, showSour, newPuzzle, SOUR, setSour, sourLvl, buildBoard, renderBoard, drawHintFx, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
+window.LQ = { S, checkStreak, streakZest, buyClue, HINT_COST, FREEZE_COST, showSour, newPuzzle, SOUR, setSour, sourLvl, buildBoard, renderBoard, drawHintFx, statsText, showShareStats, RANKS, showRanks, playRank, pickRank, nextTrick, allowedW, dailyPuzzle, dayKey, startDaily, backToLevel, dailyShare, peekText, techniqueOf, TRICKS, pickTeaching, undo, settle, openMenu, findHint, grade, generate, pickPuzzle, showProgress, solve, evaluate, rotateCW, collide, clearFull, seedRows, PIECES };
 
 S.tel.opens++; save();
 hud();
 if (!S.seenIntro || !resumeGame()) newPuzzle();
 if (!S.seenIntro) showIntro(maybeTeach);
+else if (econNews) {
+  const g = econNews.glasses;
+  overlay('Fresh news: the zest jar', `<p>Hints now cost zest from your jar: <b>${HINT_COST} zest</b> for a full hint. The look is still free.</p>
+    <p>${g ? `Your ${g} glass${g === 1 ? '' : 'es'} of lemon-aid became <b>${g * HINT_COST} zest</b>, so you lose nothing. ` : ''}Here's a <b>Frozen lemon</b> for your daily streak, too.</p>
+    <p class="dim">Your rank and the zest you've earned never go down. Spending only empties the jar.</p>`,
+    [['Got it', checkStreak, true]], '', checkStreak);
+} else checkStreak();
 })();
 </script>
