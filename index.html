@@ -348,6 +348,10 @@ svg .fxring circle { fill: none; }
 .sourbtns button:first-child .drops svg { opacity: .35; }
 .sourtag { color: var(--lemon); font-weight: 800; }
 .stat small.soured { color: var(--lemon); white-space: nowrap; letter-spacing: .02em; }
+#sRank { position: relative; }
+#sRank .nexttag { position: absolute; top: -7px; right: -9px; background: var(--lemon); color: #10291f; font: 700 9px/1 var(--body, sans-serif); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 3px 5px; border-radius: 7px; box-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; pointer-events: none; }
+.sourness .pendnote { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,214,74,.12); border: 1px solid rgba(255,214,74,.45); font-size: 13px; line-height: 1.35; }
+.sourness .pendnote b { color: var(--lemon); }
 .mset { display: flex; flex-direction: column; background: rgba(0,0,0,.16); border-radius: 14px; padding: 4px 12px; }
 .mset .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 6px 0 2px; }
 .setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; color: var(--pith); font: 600 14.5px var(--body, inherit); padding: 7px 0; text-align: left; }
@@ -690,6 +694,8 @@ const SOUR = [
 ];
 const sourMax = () => SOUR.filter((d) => d.at <= S.rank).length - 1;
 const sourLvl = () => (S.puzzle && S.puzzle.sour != null ? S.puzzle.sour : Math.min(S.sour, sourMax()));
+// A sourer level picked mid-puzzle waits for the next puzzle (or a cleared board): this is that waiting level, or null.
+const sourPending = () => { if (!S.puzzle || S.puzzle.daily || S.puzzle.sour == null) return null; const w = Math.min(S.sour, sourMax()); return w > S.puzzle.sour ? w : null; };
 const sourCapped = () => S.hintTaps >= SOUR[sourLvl()].cap + (S.extraHints || 0);
 const rankOf = (trick) => RANKS.findIndex((r) => r.tricks.includes(trick));
 // How far along the rank bar (0-1). Replaying a rank you already passed counts as well along it.
@@ -970,9 +976,9 @@ const RENAMED = { 'Last spot': 'Last empty square', 'Patch in a line': 'Zone in 
   'Three-patch lock': 'Three zones, three rows', 'Four-patch lock': 'Four zones, four rows', 'What-if': 'Try and see' };
 const S = {
   sour: saved.sour != null ? saved.sour : saved.hintCap && saved.ownsPlus && (saved.rank || 0) >= 2 ? 1 : 0, hintTaps: 0, showMx: false, tel: saved.tel || { r: {}, ab: 0, opens: 0, nudge: 0, pay: 0 }, rank: saved.rank, play: saved.play, rz: saved.rz || 0, solves: saved.solves || 0, score: saved.score || 0, best: saved.best || 0, muted: !!saved.muted,
-  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, cb: !!saved.cb, taught: (saved.taught || []).map((t) => RENAMED[t] || t), badges: Object.fromEntries(Object.entries(saved.badges || {}).map(([k, v]) => [RENAMED[k] || k, v])), daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, jar: saved.jar || 0, peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
+  seenIntro: !!saved.seenIntro, lazy: !!saved.lazy, peelOffNext: !!saved.peelOffNext, cb: !!saved.cb, taught: (saved.taught || []).map((t) => RENAMED[t] || t), badges: Object.fromEntries(Object.entries(saved.badges || {}).map(([k, v]) => [RENAMED[k] || k, v])), daily: saved.daily || { done: {}, streak: 0, best: 0, last: '' }, stash: null, zest: saved.zest || 0, peelAuto: saved.peelAuto || 0, sq: saved.sq || { offered: 0, played: 0, ms: 0 }, hintCap: !!saved.hintCap, nudgeOff: !!saved.nudgeOff, lastMove: 0, nudged: false, jar: saved.jar || 0, peelTrial: saved.peelTrial == null ? 2 : saved.peelTrial, ownsPeel: !!saved.ownsPeel, ownsPlus: !!saved.ownsPlus, stats: saved.stats || {}, skill: saved.skill || 1, skillHist: saved.skillHist || [], elapsed: 0, peelUsed: false, phase: 'puzzle', puzzle: null, marks: null, hints: 0, peeks: 0, drop: null,
 };
-function save() { store.set({ sour: S.sour, tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, jar: S.jar, econ: 1, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
+function save() { store.set({ sour: S.sour, tel: S.tel, rank: S.rank, play: S.play, rz: S.rz, solves: S.solves, scoreV: 2, zest: S.zest, score: S.score, best: S.best, muted: S.muted, cb: S.cb, taught: S.taught, badges: S.badges, daily: S.daily, peelAuto: S.peelAuto, sq: S.sq, hintCap: S.hintCap, nudgeOff: S.nudgeOff, seenIntro: S.seenIntro, lazy: S.lazy, peelOffNext: S.peelOffNext, jar: S.jar, econ: 1, peelTrial: S.peelTrial, ownsPeel: S.ownsPeel, ownsPlus: S.ownsPlus, stats: S.stats, skill: S.skill, skillHist: S.skillHist }); }
 // Earned zest counts forever (S.zest, never goes down) and also drops into the jar, which is what you spend.
 function addScore(v) { S.score += v; S.zest += v; S.jar += v; if (S.score > S.best) S.best = S.score; hud(); syncHintCount(); save(); }
 function spendZest(v) { if (S.jar < v) return false; S.jar -= v; syncHintCount(); save(); return true; }
@@ -995,7 +1001,7 @@ function playRank(r) {
   if (r > S.rank) return;
   S.play = r; S.stash = null; save(); clearGame(); closeOverlay(); newPuzzle(); hud();
 }
-function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').innerHTML = d ? 'Daily' : fruitSVG(RANKS[S.play].id); $('#sLevelL').textContent = d ? 'Lemon' : 'Rank'; $('#sLevelL').classList.toggle('soured', !!(S.puzzle && sourLvl())); if (S.puzzle && sourLvl()) $('#sLevelL').textContent = SOUR[sourLvl()].name; $('#sLevel').title = d ? '' : RANKS[S.play].name; $('#sTime').textContent = fmtTime(S.elapsed); }
+function hud() { const d = S.puzzle && S.puzzle.daily; $('#sLevel').innerHTML = d ? 'Daily' : fruitSVG(RANKS[S.play].id); $('#sLevelL').textContent = d ? 'Lemon' : 'Rank'; $('#sLevelL').classList.toggle('soured', !!(S.puzzle && sourLvl())); if (S.puzzle && sourLvl()) $('#sLevelL').textContent = SOUR[sourLvl()].name; $('#sLevel').title = d ? '' : RANKS[S.play].name; const nx = sourPending(); let tag = $('#sRank .nexttag'); if (nx == null) { if (tag) tag.remove(); } else { if (!tag) { tag = document.createElement('i'); tag.className = 'nexttag'; $('#sRank').append(tag); } tag.textContent = `next: ${SOUR[nx].name}`; } $('#sTime').textContent = fmtTime(S.elapsed); }
 const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return t >= 3600 ? '59:59+' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 // Skill: 1.0 = solving at par time with no hints. Par times are first guesses, to tune with play data.
 const PAR = { 5: 60, 6: 120, 7: 200, 8: 300, 9: 420 };
@@ -1348,6 +1354,7 @@ function newPuzzle(saved) {
   S.marks = Array.from({ length: n }, () => new Array(n).fill(0));
   if (S.puzzle.sour == null) S.puzzle.sour = Math.min(S.sour, sourMax());
   S.hintTaps = 0; S.extraHints = 0; S.extraFree = 0; S.showMx = false; S.nqShown = false;
+  if (!saved && S.peelOffNext) { S.peelOffNext = false; if (S.puzzle.sour > 0) S.lazy = false; save(); syncLazy(); }
   if (!SOUR[S.puzzle.sour].peel && S.lazy) { S.lazy = false; save(); syncLazy(); }
   S.reopen = null; S.hints = 0; S.peeks = 0; S.lastMove = 0; S.nudged = false; lastWiggle = -1e9; syncHintCount(); S.elapsed = 0; S.undo = []; syncUndo(); S.phase = 'puzzle'; S.drop = null; clearHint();
   S.peelPass = false; // an ad-unlocked peel lasts one puzzle
@@ -1704,7 +1711,7 @@ $('#sRank').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key 
 function clearApplySour() {
   const want = Math.min(S.sour, sourMax());
   if (S.puzzle && !S.puzzle.daily && S.puzzle.sour !== want && !S.hints && !S.peeks && !S.hintTaps) {
-    S.puzzle.sour = want; if (!SOUR[want].peel && S.lazy) { S.lazy = false; } syncHintCount(); syncLazy(); hud();
+    S.puzzle.sour = want; if (S.peelOffNext || !SOUR[want].peel) { S.lazy = false; } S.peelOffNext = false; save(); syncHintCount(); syncLazy(); renderBoard(); hud();
     toast(`Now playing <strong>${SOUR[want].name}</strong>.`);
   }
 }
@@ -2128,7 +2135,7 @@ function sourPicker() {
   return `<div class="sourness"><div class="lbl">Sourness</div><div class="sourbtns" role="radiogroup" aria-label="Sourness">${SOUR.map((d, i) => {
     const locked = d.at > S.rank;
     return `<button data-sour="${i}" role="radio" aria-checked="${i === cur}"${locked ? ' aria-disabled="true"' : ''}><span class="drops">${'<svg aria-hidden="true"><use href="#lemon"/></svg>'.repeat(i) || '<svg aria-hidden="true"><use href="#lemon"/></svg>'}</span>${d.name}<small>${locked ? `at ${RANKS[d.at].name}` : d.mult > 1 ? `zest ×${d.mult}` : 'no limits'}</small></button>`; }).join('')}</div>
-    <p class="dim">${SOUR[cur].txt}.${S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily && S.puzzle.sour !== cur ? ` This puzzle stays ${SOUR[S.puzzle.sour].name}: ${SOUR[cur].name} starts with your next puzzle, or now if you clear the board.` : ''}</p></div>`;
+    <p class="dim">${SOUR[cur].txt}.</p>${S.phase === 'puzzle' && sourPending() != null ? `<p class="pendnote">This puzzle stays <b>${SOUR[S.puzzle.sour].name}</b>${SOUR[S.puzzle.sour].cap ? ` (hints${SOUR[S.puzzle.sour].peel ? ' and Easy peel' : ''} still work)` : ''}.<br><b>${SOUR[cur].name}</b> starts with your next puzzle, or now if you clear the board.</p>` : ''}</div>`;
 }
 // Quick picker from the rank box on top.
 // Out of hints at this sourness: one more full hint. The puzzle keeps its sourness.
@@ -2151,22 +2158,29 @@ function sourExtra() {
       .concat([['Change sourness', showSour], ['Not now', null]]), '', true);
 }
 function showSour() {
-  overlay('Sourness', sourPicker(), [['Back to the game', null, true]], '', true, 'sour');
+  const back = () => { const nx = sourPending(); if (S.phase === 'puzzle' && nx != null) toast(`This puzzle stays <strong>${SOUR[S.puzzle.sour].name}</strong>. <strong>${SOUR[nx].name}</strong> starts with your next puzzle.`); };
+  overlay('Sourness', sourPicker(), [['Back to the game', back, true]], '', true, 'sour');
 }
 function setSour(i) {
   const d = SOUR[i]; if (!d) return;
   if (d.at > S.rank) return toast(`<strong>${d.name}</strong> opens at the ${RANKS[d.at].name} rank.`);
+  const was = S.puzzle ? S.puzzle.sour : null;
   S.sour = i;
-  if (i > 0 && S.lazy) { S.lazy = false; syncLazy(); } // Easy peel stays the player's own choice, but starts off when things get sour
+  // Easy peel stays the player's own choice, but starts off when things get sour: as soon as the sourer level
+  // really starts. While this puzzle keeps its old level, Easy peel keeps working (T, 2026-12-08).
+  const inPlay = S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily;
+  S.peelOffNext = false;
+  if (!inPlay) { if (i > 0 && S.lazy) { S.lazy = false; syncLazy(); } }
   // Going sweeter always works at once (the puzzle then earns the lower zest). Going sourer works at once
   // on an empty board with no hints used yet; otherwise it starts with the next puzzle, so nobody can
   // collect the bonus on a half-solved grid.
   if (S.puzzle && S.phase === 'puzzle' && !S.puzzle.daily) {
     const fresh = !S.marks.flat().some((v) => v) && !S.hints && !S.peeks && !S.hintTaps;
     if (i < S.puzzle.sour || fresh) {
-      S.puzzle.sour = i; if (!SOUR[i].peel && S.lazy) S.lazy = false;
-      syncHintCount(); syncLazy(); renderBoard(); hud(); saveGame();
-    }
+      S.puzzle.sour = i; if ((i > was || !SOUR[i].peel) && S.lazy) S.lazy = false;
+      syncHintCount(); syncLazy(); renderBoard(); saveGame();
+    } else if (i > S.puzzle.sour && i > 0) S.peelOffNext = true;
+    hud();
   }
   save(); S.ovKind === 'sour' ? showSour() : openMenu();
 }
@@ -2198,7 +2212,7 @@ function openMenu() {
     `<div class="mfoot"><button class="linkbtn" data-go="sharestats">Share my stats</button><button class="linkbtn" data-go="restart">Start over from Lime</button><button class="linkbtn" data-go="resetbeta">Reset beta unlocks</button><button class="linkbtn" data-go="legal">Privacy &amp; legal</button></div>`, true, 'menu');
 }
 /* Share my stats: an anonymous summary the player can read first, then share or copy. Nothing is sent by the game. */
-const APP_VERSION = 'v48';
+const APP_VERSION = 'v49';
 function statsText() {
   const med = (a) => { if (!a.length) return '-'; const b = [...a].sort((x, y) => x - y); return fmtTime(b[Math.floor(b.length / 2)] * 1000); };
   const ua = navigator.userAgent, dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'other';
